@@ -1,0 +1,110 @@
+@extends('adminlte::page')
+
+@section('title', 'Dashboard')
+@section('plugins.DateRangePicker', true)
+@section('plugins.Select2', true)
+
+@section('content_header')
+    <h1>Product Create</h1>
+@stop
+
+@section('content')
+    <div class="card">
+        <!-- /.card-header -->
+        <form method="post" action="{{ route('product10.store') }}"  id="form_block_validator" class="px-3 py-3">
+            @csrf
+            <div class=""></div>
+            <div class="row" style="padding-left: 1rem;padding-right: 1rem;margin-bottom: 1rem;">
+                <div  class="row" style="background-color: #cce4ec; border-radius: .25rem; padding: 7.5px; margin-bottom: 1rem;">
+                   
+                    <x-adminlte-input required name="type" label="Type" placeholder="Type"
+                        fgroup-class="col-md-6"/> 
+
+                    <x-adminlte-input required name="rate" label="Rate" placeholder="Rate"
+                        fgroup-class="col-md-6"/> 
+
+                    <x-adminlte-input required name="wavelenght" label="Wavelenght" placeholder="Wavelenght"
+                        fgroup-class="col-md-6"/> 
+
+                    <x-adminlte-input required name="vendor" label="Vendor" placeholder="Vendor"
+                        fgroup-class="col-md-6"/> 
+
+                    <x-adminlte-input required name="sn" label="SN" placeholder="SN"
+                        fgroup-class="col-md-6"/> 
+
+                    <div class="col-md-12">
+                        <i><b>Attention</b>: these fields highlighted by light blue background are required</i>
+                    </div>
+                </div>
+              
+                <x-adminlte-input name="pid" label="PID" placeholder="PID"
+                    fgroup-class="col-md-6"/> 
+
+                @php
+                    $config = [
+                        'singleDatePicker' => true,
+                        'showDropdowns' => true,
+                        'startDate' => 'js:moment()',
+                        'minYear' => 2000,
+                        'maxYear' => "js:parseInt(moment().format('YYYY'),10)+10",
+                        'cancelButtonClasses' => 'btn-danger',
+                        'locale' => ['format' => 'DD-MMM-YYYY'],
+                        'autoApply' => true,
+                    ];
+                @endphp
+                <x-adminlte-date-range name="delivery_date" label="Delivery Date" igroup-size="sm"
+                    :config="$config" fgroup-class="col-md-6">
+                    <x-slot name="appendSlot">
+                        <div class="input-group-text bg-dark">
+                            <a href="javascript:void(0)" onclick="$('#delivery_date').val('')" style="pointer: cursor;">clear</a>
+                        </div>
+                    </x-slot>
+                </x-adminlte-date-range>
+
+                @php
+                    $config = [
+                        'singleDatePicker' => true,
+                        'showDropdowns' => true,
+                        'startDate' => 'js:moment()',
+                        'minYear' => 2000,
+                        'maxYear' => "js:parseInt(moment().format('YYYY'),10)+10",
+                        'cancelButtonClasses' => 'btn-danger',
+                        'locale' => ['format' => 'DD-MMM-YYYY'],
+                        'autoApply' => true,
+                    ];
+                @endphp
+                <x-adminlte-date-range name="warranty_date" label="Warranty Date" igroup-size="sm"
+                    :config="$config" fgroup-class="col-md-6">
+                    <x-slot name="appendSlot">
+                        <div class="input-group-text bg-dark">
+                            <a href="javascript:void(0)" onclick="$('#warranty_date').val('')" style="pointer: cursor;">clear</a>
+                        </div>
+                    </x-slot>
+                </x-adminlte-date-range>
+
+                <x-adminlte-input name="mitra" label="MITRA" placeholder="MITRA"
+                    fgroup-class="col-md-6"/> 
+            </div>
+            <div class="row form-group tw-flex tw-justify-end">
+                <x-adminlte-button label="Save" type="submit"  value="Validate" theme="primary" icon="far fa-paper-plane" />
+            </div>
+    </div>
+    </form>
+    <!-- /.card-body -->
+@stop
+
+@section('css')
+    <link rel="stylesheet" href="{{ asset('css/admin_custom.css') }}">
+@stop
+
+@section('js')
+    <script>
+        console.log('Hi!');
+    </script>
+    <script type="text/javascript">
+        $(document).ready(function() {
+            $('#delivery_date').val('');
+            $('#warranty_date').val('');
+        });
+    </script> 
+@stop

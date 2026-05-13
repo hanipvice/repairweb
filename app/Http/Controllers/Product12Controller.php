@@ -1,0 +1,256 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Product12;
+use App\Models\AllProduct;
+use App\Exports\Product12Export;
+use App\Imports\ProductImport;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Http\Controllers\Controller;
+use App\Models\Officer;
+use App\Models\Position;
+use App\Models\Brand;
+use App\Models\Type;
+use App\Models\WarrantyStatus;
+use Illuminate\Http\Request;
+
+class Product12Controller extends Controller
+{
+    /**
+     * Menampilkan table checkbook.
+     *
+     * @return \Illuminate\Http\Response
+     */
+    public function index()
+    {
+
+        //$product12 = product12::with('warrantystatus')->get();
+        return view('product12.index');
+
+    }
+
+    /**
+     * Menampilkan form menambah checkbook.
+     *
+     * @return \Illuminate\Http\Response
+     */
+    public function create()
+    {
+        return view('product12.create');
+    }
+
+    /**
+     * Menangkap data form checkbook dan memasukkan kedalam database.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function store(Request $request)
+    {
+        $product=Product12::create([
+            'Incoming Date' => $request->incoming_date,
+            'MERK' => $request->merk,
+            'NAMA ITEM' => $request->nama_item,
+            'Serial Number' => $request->serial_number,
+            'Delivery Date' => $request->delivery_date,
+            'Warranty Date' => $request->warranty_date,
+            'MITRA' => $request->mitra,
+        ]);
+                                                                   
+        AllProduct::create([
+            'idbrand' => '12',
+            'Brand' => 'LGX_BOX',
+            'idproduct' => $product->id,
+            'MERK' => $request->merk,
+            'NAMA ITEM' => $request->nama_item,
+            'Serial Number' => $request->serial_number,
+            'Warranty Date' => $request->warranty_date,
+            'MITRA' => $request->mitra,
+        ]);
+
+        return redirect()->route('product12');
+    }
+
+    /**
+     * Menampilkan satu data yang lebih detail.
+     *
+     * @param  int  $id
+     * @return \Illuminate\Http\Response
+     */
+    public function show($id)
+    {
+        //
+    }
+
+    /**
+     * Menampilkan form edit untuk satu data checkbook.
+     *
+     * @param  int  $id
+     * @return \Illuminate\Http\Response
+     */
+    public function edit($id)
+    {
+        $product=Product12::find($id);
+        return view('product12.edit',[
+            'dataproduct'=>$product,
+        ]);
+    }
+
+    /**
+     * Menerima data dari form edit dan mengupdate data di database sesuai dengan ID yang diterima.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @param  int  $id
+     * @return \Illuminate\Http\Response
+     */
+    public function update(Request $request, $id)
+    {
+        $product=Product12::find($id);
+        $product->{"Incoming Date"}=$request->incoming_date;
+        $product->MERK=$request->merk;
+        $product->{"NAMA ITEM"}=$request->nama_item;
+        $product->{"Serial Number"}=$request->serial_number;
+        $product->{"Delivery Date"}=$request->delivery_date;
+        $product->{"Warranty Date"}=$request->warranty_date;
+        $product->MITRA=$request->mitra;
+        $product->save();
+
+        $allproduct=AllProduct::where('idbrand', '=', 12)->where('idproduct', '=', $id)->first();
+        $allproduct->MERK=$request->merk;
+        $allproduct->{"NAMA ITEM"}=$request->nama_item;
+        $allproduct->{"Serial Number"}=$request->serial_number;
+        $allproduct->{"Warranty Date"}=$request->warranty_date;
+        $allproduct->MITRA=$request->mitra;
+        $allproduct->save();
+
+        return redirect()->route('product12');
+    }
+
+    /**
+     * Menghapus data sesuai dengan ID yang diberikan.
+     *
+     * @param  int  $id
+     * @return \Illuminate\Http\Response
+     */
+    public function destroy($id)
+    {
+        $product = Product12::where('id', '=', $id)->delete();
+        $productall = AllProduct::where('idbrand', '=', 12)->where('idproduct', '=', $id)->delete();
+
+        return redirect()->route('product12');
+    }
+
+    public function productexport()
+    {
+        return Excel::download(new Product12Export,'product12.xlsx');
+    }
+
+    public function productimport(Request $request)
+    {
+        $file = $request->file('file');
+        $namaFile = $file->getClientOriginalName();
+        $file->move('Product', $namaFile);
+
+        Excel::import(new ProductImport, public_path('/Product/'.$namaFile));
+        return redirect('/product');
+    }
+
+    public function product12list(Request $request)
+    {
+        //dd($request->all());
+        if ($request->ajax()) {
+            ## Read value
+            $draw = $request->get('draw');
+            $start = $request->get("start");
+            $rowperpage = $request->get("length"); // Rows display per page
+
+            $columnIndex_arr = $request->get('order');
+            $columnName_arr = $request->get('columns');
+            $order_arr = $request->get('order');
+            $search_arr = $request->get('search');
+
+            $columnIndex = $columnIndex_arr[0]['column']; // Column index
+            $columnName = $columnName_arr[$columnIndex]['data']; // Column name
+            $columnSortOrder = $order_arr[0]['dir']; // asc or desc
+            $searchValue = $search_arr['value']; // Search value
+
+            // Total records             
+            $totalRecords = Product12::select('count(*) as allcount')->count(); 
+            $totalRecordswithFilter =  Product12::select('count(*) as allcount')
+                ->where('id', 'like', '%'.$searchValue .'%')
+                ->orwhere('Incoming Date', 'like', '%'.$searchValue .'%') 
+                ->orwhere('MERK', 'like', '%'.$searchValue .'%') 
+                ->orwhere('NAMA ITEM', 'like', '%'.$searchValue .'%') 
+                ->orwhere('Serial Number', 'like', '%'.$searchValue .'%') 
+                ->orwhere('Delivery Date', 'like', '%'.$searchValue .'%') 
+                ->orwhere('Warranty Date', 'like', '%'.$searchValue .'%') 
+                ->orwhere('MITRA', 'like', '%'.$searchValue .'%')
+                ->count();
+                             
+            $records  =  Product12::orderBy($columnName,$columnSortOrder)
+                ->where('id', 'like', '%'.$searchValue .'%')
+                ->orwhere('Incoming Date', 'like', '%'.$searchValue .'%') 
+                ->orwhere('MERK', 'like', '%'.$searchValue .'%') 
+                ->orwhere('NAMA ITEM', 'like', '%'.$searchValue .'%') 
+                ->orwhere('Serial Number', 'like', '%'.$searchValue .'%') 
+                ->orwhere('Delivery Date', 'like', '%'.$searchValue .'%') 
+                ->orwhere('Warranty Date', 'like', '%'.$searchValue .'%') 
+                ->orwhere('MITRA', 'like', '%'.$searchValue .'%')
+                ->select( 'id', 'Incoming Date as data1' , 'MERK as data2', 'NAMA ITEM as data3', 
+                    'Serial Number as data4', 'Delivery Date as data5', 'Warranty Date as data6', 'MITRA as data7')   
+                ->skip($start) 
+                ->take($rowperpage)  
+                ->get();
+        
+            $data_arr = array(); 
+            $sno = $start+1; 
+
+            foreach($records as $record){
+                $id = $record->id;
+                $data1 = $record->data1;
+                $data2 = $record->data2;
+                $data3 = $record->data3;
+                $data4 = $record->data4;
+                $data5 = $record->data5;
+                $data6 = $record->data6;
+                $data7 = $record->data7;
+                
+                $data_arr[] = array( 
+                    
+                    "id" => $id,
+                    "data1" => $data1,
+                    "data2" => $data2,
+                    "data3" => $data3,
+                    "data4" => $data4,
+                    "data5" => $data5,
+                    "data6" => $data6,
+                    "data7" => $data7,
+                    "Action" => '<td class="row">'.
+                                '<a class="deleteclicked btn btn-danger" href="#"  onclick="conformdelete('.$id.')"><i class="fas fa-trash-alt"></i></a>'.
+                                '<form id="formdelete'.$id.'" action="'.route('product12.destroy', $id).'" method="POST"
+                                    class="mr-2">
+                                    <input type="hidden" name="_token" value="'.csrf_token().
+                                    '"><input type="hidden" name="_method" value="DELETE">'.   
+                                '</form>                    
+                                <a class="btn btn-warning mr-1" style="display: initial !important;" href="'.route('product12.edit', $id).'">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                            </td>'
+                );     
+                
+                $sno++;
+            }             
+
+            $response = array( 
+                "start" => intval($start), 
+                "draw" => intval($draw), 
+                "iTotalRecords" => $totalRecords, 
+                "iTotalDisplayRecords" => $totalRecordswithFilter, 
+                "aaData" => $data_arr 
+            );  
+
+            return json_encode($response);
+        }     
+    }   
+}
