@@ -243,6 +243,18 @@ return [
             'url'         => 'home',
             'icon'        => 'fas fa-chart-bar',
         ],
+        ['header' => 'SYSTEM'],
+        [
+            'text' => 'User Management',
+            'url'  => 'user-management',
+            'icon' => 'fas fa-users-cog',
+        ],
+        [
+            'text' => 'User Access Log',
+            'url'  => 'user-access-log',
+            'icon' => 'fas fa-user-clock',
+        ],
+        ['header' => 'APLIKASI'],
         /*
         [
             'text' => 'Checkbook',
@@ -483,11 +495,6 @@ return [
                     'url'  => 'wostat',
                 ]
             ],
-        ],
-        [
-            'text' => 'User Access Log',
-            'url'  => 'user-access-log',
-            'icon' => 'fas fa-user-clock',
         ],
     ],
 

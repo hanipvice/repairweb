@@ -10,7 +10,7 @@
     {{-- Sidebar menu --}}
     <div class="sidebar">
         <nav class="pt-2">
-            @if (Auth::user()->email != 'moektie@gmail.com' && Auth::user()->email != 'faudrial.aryan@telemedia.id' && Auth::user()->email != 'bagas@telemedia.id' && Auth::user()->email != 'andy.gustian@telemedia.id' && Auth::user()->email != 'anita.putri@telemedia.id' && Auth::user()->email != 'rizky.maulana@telemedia.id')
+            @if (Auth::user()->email != 'moektie@gmail.com' && Auth::user()->email != 'faudrial.aryan@telemedia.id' && Auth::user()->email != 'bagas@telemedia.id' && Auth::user()->email != 'andy.gustian@telemedia.id' && Auth::user()->email != 'anita.putri@telemedia.id' && Auth::user()->email != 'rizky.maulana@telemedia.id' && Auth::user()->role !== 'administrator')
             <ul class="nav nav-pills nav-sidebar flex-column " data-widget="treeview" role="menu">
                 <li class="nav-item">
                     <a class="nav-link  " href="/home">

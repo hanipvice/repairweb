@@ -50,6 +50,7 @@ use App\Http\Controllers\LoanStatusReportController;
 use App\Http\Controllers\HelpdeskController;
 use App\Http\Controllers\HelpdeskGcaptchaController;
 use App\Http\Controllers\UserAccessLogController;
+use App\Http\Controllers\UserManagementController;
 
 /*
 |--------------------------------------------------------------------------
@@ -453,6 +454,17 @@ Route::get('/reload-captcha-service', [HelpdeskController::class,'reloadCaptchaS
 
 Route::get('/user-access-log', [UserAccessLogController::class, 'index'])->name('user_access_logs')->middleware('auth');
 Route::post('/user-access-log/data', [UserAccessLogController::class, 'loadData'])->name('user_access_logs.data')->middleware('auth');
+
+// User Management - Only Administrator
+Route::middleware(['auth', 'role:administrator'])->group(function () {
+    Route::get('/user-management', [UserManagementController::class, 'index'])->name('user-management');
+    Route::post('/user-management/data', [UserManagementController::class, 'loadData'])->name('user-management.data');
+    Route::get('/user-management/create', [UserManagementController::class, 'create'])->name('user-management.create');
+    Route::post('/user-management', [UserManagementController::class, 'store'])->name('user-management.store');
+    Route::get('/user-management/{id}/edit', [UserManagementController::class, 'edit'])->name('user-management.edit');
+    Route::put('/user-management/{id}', [UserManagementController::class, 'update'])->name('user-management.update');
+    Route::delete('/user-management/{id}', [UserManagementController::class, 'destroy'])->name('user-management.destroy');
+});
 
 /*
 Route::get('/checkbook/create', [CheckbookController::class,'create'])->name('checkbook.create')->middleware('auth');
