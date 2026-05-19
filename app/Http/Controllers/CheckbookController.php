@@ -490,6 +490,12 @@ class CheckbookController extends Controller
             $data_arr = array(); 
             $sno = $start+1; 
             
+            $isViewer = \Illuminate\Support\Facades\Auth::check() && \Illuminate\Support\Facades\Auth::user()->isViewer();
+            $dropdownClass = $isViewer ? '' : 'dropdown-toggle';
+            $dropdownAttr = $isViewer ? 'style="pointer-events: none;"' : 'data-toggle="dropdown" aria-expanded="false"';
+            $actionDisabledClass = $isViewer ? 'disabled' : '';
+            $actionDisabledStyle = $isViewer ? 'pointer-events: none; opacity: 0.6;' : '';
+
             foreach($records as $record){
                 $id = $record->id;
                 $check_in_date = $record->check_in_date;
@@ -584,7 +590,7 @@ class CheckbookController extends Controller
                                         <a href="" style="background-color:'.$record->backcolor.';
                                         border: 1px solid #ccc;
                                         color: '.$record->color.'; padding: 0.575rem 0.75rem;
-                                        line-height: 1.5;" class="valuerepairstatusdropdown'.$id.' btn btn-white btn-sm btn-rounded dropdown-toggle" data-idstatus="'.$record->idstatusr.'" data-toggle="dropdown" aria-expanded="false">'.$record->crstatus.'</a>
+                                        line-height: 1.5;" class="valuerepairstatusdropdown'.$id.' btn btn-white btn-sm btn-rounded '.$dropdownClass.'" data-idstatus="'.$record->idstatusr.'" '.$dropdownAttr.'>'.$record->crstatus.'</a>
                                         <div class="dropdown-menu">'.$repairstatuslist.'
                                         </div>
                                     </div>
@@ -595,19 +601,19 @@ class CheckbookController extends Controller
                                         <a href="" style="background-color: '.$record->backcolor.';
                                         border: 1px solid #ccc;
                                         color: '.$record->color.'; padding: 0.575rem 0.75rem;
-                                        line-height: 1.5;" class="valuewostatusdropdown'.$id.' btn btn-white btn-sm btn-rounded dropdown-toggle" data-idstatus="'.$record->idstatus.'" data-toggle="dropdown" aria-expanded="false">'.$record->wstatus.'</a>
+                                        line-height: 1.5;" class="valuewostatusdropdown'.$id.' btn btn-white btn-sm btn-rounded '.$dropdownClass.'" data-idstatus="'.$record->idstatus.'" '.$dropdownAttr.'>'.$record->wstatus.'</a>
                                         <div class="dropdown-menu">'.$wostatuslist.'
                                         </div>
                                     </div>
                                 </td>',                                                               
                     "Action" => '<td class="row">'.
-                                    '<a class="deleteclicked btn btn-danger" href="#"  onclick="conformdelete('.$id.')"><i class="fas fa-trash-alt"></i></a>'.
+                                    '<a class="deleteclicked btn btn-danger '.$actionDisabledClass.'" style="'.$actionDisabledStyle.'" href="#"  onclick="conformdelete('.$id.')"><i class="fas fa-trash-alt"></i></a>'.
                                     '<form id="formdelete'.$id.'" action="'.route('checkbook.destroy', $id).'" method="POST"
                                         class="mr-2">
                                         <input type="hidden" name="_token" value="'.csrf_token().
                                         '"><input type="hidden" name="_method" value="DELETE">'.   
                                     '</form>                    
-                                    <a class="btn btn-warning mr-1" style="display: initial !important;" href="'.route('checkbook.edit', $id).'">
+                                    <a class="btn btn-warning mr-1 '.$actionDisabledClass.'" style="display: initial !important; '.$actionDisabledStyle.'" href="'.route('checkbook.edit', $id).'">
                                         <i class="fas fa-edit"></i>
                                     </a>
                                 </td>',
@@ -616,7 +622,7 @@ class CheckbookController extends Controller
                                     <a href="" style="background-color: #fff;
                                     border: 1px solid #ccc;
                                     color: #333; padding: 0.575rem 0.75rem;
-                                    line-height: 1.5;" class="valuewsstatusdropdown'.$id.' btn btn-white btn-sm btn-rounded dropdown-toggle" data-idstatus="'.$record->idstatusws.'" data-toggle="dropdown" aria-expanded="false">'.$record->wsstatus.'</a>
+                                    line-height: 1.5;" class="valuewsstatusdropdown'.$id.' btn btn-white btn-sm btn-rounded '.$dropdownClass.'" data-idstatus="'.$record->idstatusws.'" '.$dropdownAttr.'>'.$record->wsstatus.'</a>
                                     <div class="dropdown-menu">'.$wsstatuslist.'
                                     </div>
                                 </div>
