@@ -177,7 +177,7 @@ return [
         Barryvdh\DomPDF\ServiceProvider::class,
         //LaravelCaptcha\Providers\LaravelCaptchaServiceProvider::class
         //'Mews\Captcha\CaptchaServiceProvider',
-        Mews\Captcha\CaptchaServiceProvider::class,
+        //Mews\Captcha\CaptchaServiceProvider::class,
     ],
 
     /*
@@ -234,7 +234,7 @@ return [
         'View' => Illuminate\Support\Facades\View::class,
         'Excel' => Maatwebsite\Excel\Facades\Excel::class,
         'PDF' => Barryvdh\DomPDF\Facade::class,
-        'Captcha' => 'Mews\Captcha\Facades\Captcha',
+        //'Captcha' => 'Mews\Captcha\Facades\Captcha',
     ],
 
 ];
