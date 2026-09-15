@@ -28,11 +28,11 @@ class WorkorderController extends Controller
 
     public function index()
     {
-        if (Auth::user()->email != 'faudrial.aryan@telemedia.id' && Auth::user()->email != 'bagas@telemedia.id' && Auth::user()->email != 'andy.gustian@telemedia.id' && Auth::user()->email != 'moektie@gmail.com' && Auth::user()->email != 'anita.putri@telemedia.id' && Auth::user()->email != 'rizky.maulana@telemedia.id')
-        {
-            Auth::logout();
-            return redirect()->route('login');
-        }
+        //if (Auth::user()->email != 'faudrial.aryan@telemedia.id' && Auth::user()->email != 'bagas@telemedia.id' && Auth::user()->email != 'andy.gustian@telemedia.id' && Auth::user()->email != 'moektie@gmail.com' && Auth::user()->email != 'anita.putri@telemedia.id' && Auth::user()->email != 'rizky.maulana@telemedia.id')
+        //{
+        //    Auth::logout();
+        //    return redirect()->route('login');
+        //}
         
         $email = Auth::user()->email;
         //$listWO=WorkOrder::orderby('wo_no')->get();
@@ -400,6 +400,10 @@ class WorkorderController extends Controller
             $data_arr = array(); 
             $sno = $start+1; 
 
+            $isViewer = \Illuminate\Support\Facades\Auth::check() && \Illuminate\Support\Facades\Auth::user()->isViewer();
+            $actionDisabledClass = $isViewer ? 'disabled' : '';
+            $actionDisabledStyle = $isViewer ? 'pointer-events: none; opacity: 0.6;' : '';
+
             foreach($records as $record){
                 $id = $record->checkbook_id;
                 $mitra = $record->mitra;
@@ -520,17 +524,17 @@ class WorkorderController extends Controller
                     "check_out_date" => $check_out_date,                    
                     "sendemail" => $sendemail,
                                         
-                    "Action" => '<td class="row"><a class="btn btn-warning" style="display: initial !important;" href="'.route('workorder.edit',$id).'"><i class="fas fa-edit"></a><td>', 
+                    "Action" => '<td class="row"><a class="btn btn-warning '.$actionDisabledClass.'" style="display: initial !important; '.$actionDisabledStyle.'" href="'.route('workorder.edit',$id).'"><i class="fas fa-edit"></a><td>', 
                     "Export" => '<td>
                                     <div class="btn-group">
-                                        <a target="_blank" href="'.route('pdf.workorder', $id).'" class=" btn btn-info fas fa-file-pdf">
+                                        <a target="_blank" href="'.route('pdf.workorder', $id).'" class=" btn btn-info fas fa-file-pdf '.$actionDisabledClass.'" style="'.$actionDisabledStyle.'">
                                              &nbsp Receipt  
                                         </a>
                                     </div>
                                 </td>',
                     "SendEmail" => '<td>
                                     <div class="btn-group">
-                                        <a id="sendemail'.$id.'" class="sendemailclicked btn btn-success fas fa-envelope" data-idcheckbook="'.$id.'" href="#">&nbsp Send ('.$sendemail.')</a>
+                                        <a id="sendemail'.$id.'" class="sendemailclicked btn btn-success fas fa-envelope '.$actionDisabledClass.'" style="'.$actionDisabledStyle.'" data-idcheckbook="'.$id.'" href="#">&nbsp Send ('.$sendemail.')</a>
                                     </div>
                                 </td>'                
                                     

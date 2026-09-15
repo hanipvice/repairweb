@@ -45,9 +45,9 @@ return [
     |
     */
 
-    'logo' => '<b>Admin</b> Telemedia',
-    'logo_img' => 'vendor/adminlte/dist/img/telemedia.png',
-    'logo_img_class' => 'brand-image img-circle elevation-3',
+    'logo' => '<b>Admin</b> MAP',
+    'logo_img' => 'vendor/adminlte/dist/img/logo_mapcare_trans.png',
+    'logo_img_class' => 'brand-image',
     'logo_img_xl' => null,
     'logo_img_xl_class' => 'brand-image-xs',
     'logo_img_alt' => 'AdminLTE',
@@ -227,7 +227,7 @@ return [
     'menu' => [
         // Navbar items:
         [
-            'type'         => 'fullscreen-widget',
+            'type' => 'fullscreen-widget',
             'topnav_right' => true,
         ],
 
@@ -235,23 +235,23 @@ return [
 
         [
             'text' => 'blog',
-            'url'  => 'admin/blog',
-            'can'  => 'manage-blog',
+            'url' => 'admin/blog',
+            'can' => 'manage-blog',
         ],
         [
-            'text'        => 'Dashboard',
-            'url'         => 'home',
-            'icon'        => 'fas fa-chart-bar',
+            'text' => 'Dashboard',
+            'url' => 'home',
+            'icon' => 'fas fa-chart-bar',
         ],
         ['header' => 'SYSTEM'],
         [
             'text' => 'User Management',
-            'url'  => 'user-management',
+            'url' => 'user-management',
             'icon' => 'fas fa-users-cog',
         ],
         [
             'text' => 'User Access Log',
-            'url'  => 'user-access-log',
+            'url' => 'user-access-log',
             'icon' => 'fas fa-user-clock',
         ],
         ['header' => 'APLIKASI'],
@@ -273,173 +273,173 @@ return [
         ],
         */
         [
-            'text'    => 'Repair',
-            'icon'    => 'fas fa-tasks',
+            'text' => 'Repair',
+            'icon' => 'fas fa-tasks',
             'submenu' => [
                 [
                     'text' => 'Checkbook',
-                    'url'  => 'checkbook',
+                    'url' => 'checkbook',
                 ],
                 [
                     'text' => 'Work Order',
-                    'url'  => 'workorder',
+                    'url' => 'workorder',
                 ],
                 [
                     'text' => 'Repair Status Report',
-                    'url'  => 'repairstatusreport',
+                    'url' => 'repairstatusreport',
                 ]
             ],
         ],
         [
-            'text'    => 'Loan',
-            'icon'    => 'fas fa-book-open',
+            'text' => 'Loan',
+            'icon' => 'fas fa-book-open',
             'submenu' => [
                 [
                     'text' => 'Data Barang TME',
-                    'url'  => 'loandata',
+                    'url' => 'loandata',
                 ],
                 [
                     'text' => 'Data Peminjam Barang',
-                    'url'  => 'loanbook',
+                    'url' => 'loanbook',
                 ],
                 [
                     'text' => 'Loan Status Report',
-                    'url'  => 'loanstatusreport',
+                    'url' => 'loanstatusreport',
                 ]
             ],
         ],
         [
-            'text'    => 'Product',
+            'text' => 'Product',
             //'url'     => 'product',
-            'icon'    => 'fas fa-archive',
+            'icon' => 'fas fa-archive',
             'submenu' => [
                 [
                     'text' => 'Sumitomo',
-                    'url'  => 'productsumitomo',
+                    'url' => 'productsumitomo',
                     'submenu' => [
                         [
                             'text' => 'T-400S',
-                            'url'  => 'product3',
+                            'url' => 'product3',
                             'icon' => 'fas fa-arrow-right',
                         ],
                         [
                             'text' => 'T-402S',
-                            'url'  => 'product20',
+                            'url' => 'product20',
                             'icon' => 'fas fa-arrow-right',
                         ],
                         [
                             'text' => 'Z2C',
-                            'url'  => 'product4',
+                            'url' => 'product4',
                             'icon' => 'fas fa-arrow-right',
                         ],
                         [
                             'text' => 'T-82C',
-                            'url'  => 'product5',
+                            'url' => 'product5',
                             'icon' => 'fas fa-arrow-right',
                         ],
                         [
                             'text' => 'Z1C',
-                            'url'  => 'product6',
+                            'url' => 'product6',
                             'icon' => 'fas fa-arrow-right',
                         ],
                         [
                             'text' => 'T-81C',
-                            'url'  => 'product7',
+                            'url' => 'product7',
                             'icon' => 'fas fa-arrow-right',
-                        ]                                
+                        ]
                     ]
                 ],
                 [
                     'text' => 'VIAVI',
-                    'url'  => 'productviavi',
+                    'url' => 'productviavi',
                     'submenu' => [
                         [
                             'text' => 'SMARTOTDR',
-                            'url'  => 'product8',
+                            'url' => 'product8',
                             'icon' => 'fas fa-arrow-right',
                         ],
                         [
                             'text' => 'MTS-SERIES',
-                            'url'  => 'product9',
+                            'url' => 'product9',
                             'icon' => 'fas fa-arrow-right',
                         ],
                         [
                             'text' => 'OTU SERIES',
-                            'url'  => 'product11',
+                            'url' => 'product11',
                             'icon' => 'fas fa-arrow-right',
                         ],
                         [
                             'text' => 'MTS-5800',
-                            'url'  => 'product13',
+                            'url' => 'product13',
                             'icon' => 'fas fa-arrow-right',
                         ],
                         [
                             'text' => 'DSP-360',
-                            'url'  => 'product14',
+                            'url' => 'product14',
                             'icon' => 'fas fa-arrow-right',
                         ],
                         [
                             'text' => 'ONX Series',
-                            'url'  => 'product15',
+                            'url' => 'product15',
                             'icon' => 'fas fa-arrow-right',
                         ],
                         [
                             'text' => 'OLP-LS dkk',
-                            'url'  => 'product16',
+                            'url' => 'product16',
                             'icon' => 'fas fa-arrow-right',
-                        ],                                                                                               
+                        ],
                     ]
 
                 ],
 
                 [
                     'text' => 'China Brands',
-                    'url'  => 'productchinabrands',
+                    'url' => 'productchinabrands',
                     'submenu' => [
                         [
                             'text' => 'JetFiber',
-                            'url'  => 'product2',
+                            'url' => 'product2',
                             'icon' => 'fas fa-arrow-right',
                         ],
                         [
                             'text' => 'JW Fiber Ranger',
-                            'url'  => 'product1',
+                            'url' => 'product1',
                             'icon' => 'fas fa-arrow-right',
                         ],
                         [
                             'text' => 'Sendun',
-                            'url'  => 'product18',
-                            'icon'    => 'fas fa-toolbox',
+                            'url' => 'product18',
+                            'icon' => 'fas fa-toolbox',
                             'submenu' => [
                                 [
                                     'text' => 'List Product',
-                                    'url'  => 'product18',
-                                    'icon'    => 'fas fa-list',
+                                    'url' => 'product18',
+                                    'icon' => 'fas fa-list',
                                 ],
                                 [
                                     'text' => 'Add/Remove Nama Item',
-                                    'url'  => 'sendunnamaitem',
-                                    'icon'    => 'fas fa-edit',
+                                    'url' => 'sendunnamaitem',
+                                    'icon' => 'fas fa-edit',
                                 ]
                             ]
-                        ],                                                                                         
+                        ],
                         [
                             'text' => 'TumTec',
-                            'url'  => 'product19',
-                            'icon'    => 'fas fa-toolbox',
+                            'url' => 'product19',
+                            'icon' => 'fas fa-toolbox',
                             'submenu' => [
                                 [
                                     'text' => 'List Product',
-                                    'url'  => 'product19',
-                                    'icon'    => 'fas fa-list',
+                                    'url' => 'product19',
+                                    'icon' => 'fas fa-list',
                                 ],
                                 [
                                     'text' => 'Add/Remove Nama Item',
-                                    'url'  => 'tumtecnamaitem',
-                                    'icon'    => 'fas fa-edit',
+                                    'url' => 'tumtecnamaitem',
+                                    'icon' => 'fas fa-edit',
                                 ]
                             ]
-                        ],                                                                                         
+                        ],
                     ]
                 ],
                 /*
@@ -454,45 +454,45 @@ return [
                 */
                 [
                     'text' => 'Others',
-                    'url'  => 'product17',
+                    'url' => 'product17',
                 ],
             ],
         ],
         [
-            'text'    => 'Master Data',
-            'icon'    => 'fas fa-file',
+            'text' => 'Master Data',
+            'icon' => 'fas fa-file',
             'submenu' => [
                 [
                     'text' => 'Brands',
-                    'url'  => 'brand',
+                    'url' => 'brand',
                 ],
                 [
                     'text' => 'Unit Types',
-                    'url'  => 'unittype',
+                    'url' => 'unittype',
                 ],
                 [
                     'text' => 'Officers',
-                    'url'  => 'officer',
+                    'url' => 'officer',
                 ],
                 [
                     'text' => 'Positions',
-                    'url'  => 'position',
+                    'url' => 'position',
                 ],
                 [
                     'text' => 'Repair Category',
-                    'url'  => 'repaircat',
+                    'url' => 'repaircat',
                 ],
                 [
                     'text' => 'Repair Status',
-                    'url'  => 'repairstat',
+                    'url' => 'repairstat',
                 ],
                 [
                     'text' => 'Warranty Status',
-                    'url'  => 'warrantystat',
+                    'url' => 'warrantystat',
                 ],
                 [
                     'text' => 'WO Status',
-                    'url'  => 'wostat',
+                    'url' => 'wostat',
                 ]
             ],
         ],
