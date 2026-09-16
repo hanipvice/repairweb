@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Product15;
 use App\Models\AllProduct;
 use App\Exports\Product15Export;
-use App\Imports\ProductImport;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Controllers\Controller;
 use App\Models\Officer;
@@ -14,7 +13,6 @@ use App\Models\Brand;
 use App\Models\Type;
 use App\Models\WarrantyStatus;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class Product15Controller extends Controller
 {
@@ -153,26 +151,6 @@ class Product15Controller extends Controller
     public function productexport()
     {
         return Excel::download(new Product15Export,'product15.xlsx');
-    }
-
-    public function productimport(Request $request)
-    {
-        $request->validate([
-            'file' => 'required|file|mimes:xlsx,xls,csv,txt|max:10240',
-        ]);
-
-        // Disimpan dengan nama acak di storage/app yang berada di luar document
-        // root. Sebelumnya file dipindahkan ke public/ memakai nama asli dari
-        // klien, sehingga berkas .php bisa diunggah lalu dieksekusi server.
-        $path = $request->file('file')->store('imports');
-
-        try {
-            Excel::import(new ProductImport, Storage::path($path));
-        } finally {
-            Storage::delete($path);
-        }
-
-        return redirect('/product');
     }
 
     public function product15list(Request $request)

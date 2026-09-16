@@ -388,11 +388,6 @@ Route::put('/product20/{id}', [Product20Controller::class,'update'])->name('prod
 Route::post('/product20', [Product20Controller::class,'store'])->name('product20.store')->middleware('auth');
 Route::delete('/product20/{id}', [Product20Controller::class,'destroy'])->name('product20.destroy')->middleware('auth');
 
-
-Route::get('kirim-email','App\Http\Controllers\MailController@index')->name('kirim-email')->middleware('auth');
-
-//Route::get('kirim-email', [MailController::class,'index'])->name('kirim-email')->middleware('auth');
-
 Route::get('/repairprint', [RepairStatusRepairController::class,'repairprint'])->name('repairprint')->middleware('auth');
 
 Route::get('/repairstatusreport', [RepairStatusRepairController::class,'index'])->name('repairstatusreport')->middleware('auth');
