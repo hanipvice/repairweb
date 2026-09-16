@@ -30,8 +30,7 @@ class MailController extends Controller
                     $message->from('abdul.wahab@telemedia.id','Test Mail');
                 });
         */
-        //return redirect()->route('dashboard');
-        dd("Email sudah terkirim.");
+        return redirect()->route('dashboard');
 
 	}
 }

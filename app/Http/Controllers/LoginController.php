@@ -25,7 +25,6 @@ class LoginController extends Controller
         else{
             return redirect()->route('login');
         }
-        dd($request);
     }
 
     public function logout(Request $request)
