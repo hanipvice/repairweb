@@ -14,6 +14,7 @@ use App\Models\Brand;
 use App\Models\Type;
 use App\Models\WarrantyStatus;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class Product5Controller extends Controller
 {
@@ -158,11 +159,21 @@ class Product5Controller extends Controller
 
     public function productimport(Request $request)
     {
-        $file = $request->file('file');
-        $namaFile = $file->getClientOriginalName();
-        $file->move('Product', $namaFile);
+        $request->validate([
+            'file' => 'required|file|mimes:xlsx,xls,csv,txt|max:10240',
+        ]);
 
-        Excel::import(new ProductImport, public_path('/Product/'.$namaFile));
+        // Disimpan dengan nama acak di storage/app yang berada di luar document
+        // root. Sebelumnya file dipindahkan ke public/ memakai nama asli dari
+        // klien, sehingga berkas .php bisa diunggah lalu dieksekusi server.
+        $path = $request->file('file')->store('imports');
+
+        try {
+            Excel::import(new ProductImport, Storage::path($path));
+        } finally {
+            Storage::delete($path);
+        }
+
         return redirect('/product');
     }
 
