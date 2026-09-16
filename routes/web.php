@@ -33,7 +33,6 @@ use App\Http\Controllers\Product18Controller;
 use App\Http\Controllers\Product19Controller;
 use App\Http\Controllers\Product20Controller;
 use App\Http\Controllers\PositionController;
-use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\CheckbookController;
 use App\Http\Controllers\LoandataController;
 use App\Http\Controllers\LoanbookController;
@@ -70,11 +69,9 @@ Route::get('/',function() {
 Route::get('/home', [DashboardController::class,'index'])->name('dashboard')->middleware('auth');
 
 Route::get('/login', [LoginController::class,'index'])->name('login')->middleware('guest');
-Route::post('/login', [LoginController::class,'store']);
+Route::post('/login', [LoginController::class,'store'])->middleware('throttle:10,1');
 Route::post('/logout', [LoginController::class,'logout'])->name('logout')->middleware('auth');
 
-Route::get('/register', [RegisterController::class,'index'])->name('register')->middleware('guest');
-Route::post('/register', [RegisterController::class,'store']);
 
 Route::get('/checkbook', [CheckbookController::class,'index'])->name('checkbook')->middleware('auth');
 Route::get('/checkbook/create', [CheckbookController::class,'create'])->name('checkbook.create')->middleware('auth');
@@ -88,7 +85,6 @@ Route::post('checkbooklist', [CheckbookController::class,'checkbooklist'])->name
 Route::post('updatecheckbookwostatus',[CheckbookController::class,'updatecheckbookwostatus'])->name('updatecheckbookwostatus')->middleware('auth');
 Route::post('updatecheckbookwsstatus',[CheckbookController::class,'updatecheckbookwsstatus'])->name('updatecheckbookwsstatus')->middleware('auth');
 Route::post('updatecheckbookrepairstatus',[CheckbookController::class,'updatecheckbookrepairstatus'])->name('updatecheckbookrepairstatus')->middleware('auth');
-Route::post('users', [CheckbookController::class, 'update1'])->name('users.update');
 Route::get('/cariproduct', [CheckbookController::class,'loadData'])->name('cariproduct')->middleware('auth');
 
 Route::post('/getproductinformation',[CheckbookController::class,'getproductinformation'])->name('getproductinformation')->middleware('auth');
@@ -413,7 +409,6 @@ Route::put('/loanbook/{id}', [LoanbookController::class,'update'])->name('loanbo
 Route::get('/loanbook/export', [LoanbookController::class,'export'])->name('loanbook.export')->middleware('auth');
 Route::post('loanbooklist', [LoanbookController::class,'loanbooklist'])->name('loanbooklist')->middleware('auth');
 Route::post('updateloanbookstatus',[LoanbookController::class,'updateloanbookstatus'])->name('updateloanbookstatus')->middleware('auth');
-Route::post('users', [LoanbookController::class, 'update1'])->name('users.update');
 Route::get('/cariproductloan', [LoanbookController::class,'loadData'])->name('cariproductloan')->middleware('auth');
 
 Route::post('/getproductinformation',[LoanbookController::class,'getproductinformation'])->name('getproductinformation')->middleware('auth');
@@ -446,8 +441,6 @@ Route::post('/helpdeskgcaptcha', [HelpdeskGcaptchaController::class,'warrantygca
 Route::post('/helpdesk2gcaptcha', [HelpdeskGcaptchaController::class,'servicegcaptcha'])->name('helpdesk.servicegcaptcha');
 Route::get('/caricompanygcaptcha', [HelpdeskGcaptchaController::class,'caricompanygcaptcha'])->name('caricompanygcaptcha');
 
-Route::get('contact-form', 'CaptchaServiceController@index');
-Route::post('captcha-validation', 'CaptchaServiceController@capthcaFormValidate');
 //Route::get('reload-captcha', 'HelpdeskController@reloadCaptcha');
 Route::get('/reload-captcha', [HelpdeskController::class,'reloadCaptcha'])->name('reload-captcha');
 Route::get('/reload-captcha-service', [HelpdeskController::class,'reloadCaptchaService'])->name('reload-captcha-service');
