@@ -13,3 +13,9 @@ npm-debug.log
 yarn-error.log
 /.idea
 /.vscode
+
+# Arsip / dump besar
+*.zip
+
+# macOS
+.DS_Store
