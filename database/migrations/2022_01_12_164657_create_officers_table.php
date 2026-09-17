@@ -18,7 +18,8 @@ class CreateOfficersTable extends Migration
             $table->text('staff_name');
             $table->text('staff_email');
             $table->foreignId('position_id')->constrained('positions');
-            $table->timestamps();
+            $table->timestamp('created_at')->nullable()->useCurrent();
+            $table->timestamp('updated_at')->nullable()->useCurrent();
         });
     }
 

@@ -16,7 +16,8 @@ class CreateWorkOrderStatusesTable extends Migration
         Schema::create('work_order_statuses', function (Blueprint $table) {
             $table->id();
             $table->text('status');
-            $table->timestamps();
+            $table->timestamp('created_at')->nullable()->useCurrent();
+            $table->timestamp('updated_at')->nullable()->useCurrent();
         });
     }
 

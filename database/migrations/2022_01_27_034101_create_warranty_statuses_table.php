@@ -16,7 +16,8 @@ class CreateWarrantyStatusesTable extends Migration
         Schema::create('warranty_statuses', function (Blueprint $table) {
             $table->id();
             $table->text('status');
-            $table->timestamps();
+            $table->timestamp('created_at')->nullable()->useCurrent();
+            $table->timestamp('updated_at')->nullable()->useCurrent();
         });
     }
 

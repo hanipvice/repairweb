@@ -17,7 +17,8 @@ class CreatePartsTable extends Migration
             $table->id();
             $table->text('part_name');
             $table->integer('part_price');
-            $table->timestamps();
+            $table->timestamp('created_at')->nullable()->useCurrent();
+            $table->timestamp('updated_at')->nullable()->useCurrent();
         });
     }
 

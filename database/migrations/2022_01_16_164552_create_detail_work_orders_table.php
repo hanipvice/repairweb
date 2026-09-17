@@ -18,7 +18,8 @@ class CreateDetailWorkOrdersTable extends Migration
             $table->foreignId('work_order_id')->constrained('work_orders');
             $table->text('part_name');
             $table->integer('part_price');
-            $table->timestamps();
+            $table->timestamp('created_at')->nullable()->useCurrent();
+            $table->timestamp('updated_at')->nullable()->useCurrent();
         });
     }
 

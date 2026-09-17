@@ -16,7 +16,8 @@ class CreateRepairCategoriesTable extends Migration
         Schema::create('repair_categories', function (Blueprint $table) {
             $table->id();
             $table->text('category');
-            $table->timestamps();
+            $table->timestamp('created_at')->nullable()->useCurrent();
+            $table->timestamp('updated_at')->nullable()->useCurrent();
         });
     }
 
