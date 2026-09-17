@@ -18,7 +18,7 @@ class DashboardController extends Controller
                     ->wherein('MERK', array('Joinwit','JETFIBER','Sumitomo','VIAVI'))
                     ->groupBy("MERK")->orderBy("jumlahbrand", "desc")->get();
         //dd($listBrand);
-        $dataChartBrand = [];
+        $dataChartBrand = ["labels" => [], "datanya" => []];
         foreach($listBrand as $baris){
             $dataChartBrand["labels"][] = $baris->Brand;
             $dataChartBrand["datanya"][] = $baris->jumlahbrand;
@@ -29,7 +29,7 @@ class DashboardController extends Controller
         //$listType = Product::with("type")->select("type_id")->selectRaw("COUNT(*) as jumlahtype")->groupBy("type_id")->get();
         $listType = AllProduct::select("NAMA ITEM as type")->selectRaw("COUNT(*) as jumlahtype")->groupBy("NAMA ITEM")->orderBy("jumlahtype", "desc")->get();
 
-        $dataChartType = [];
+        $dataChartType = ["labels" => [], "datanya" => []];
         foreach($listType as $type){
             $dataChartType["labels"][] = $type->type;
             $dataChartType["datanya"][] = $type->jumlahtype;
@@ -38,7 +38,7 @@ class DashboardController extends Controller
         $dataChartType["datanya"] = implode(",",$dataChartType["datanya"]);
 
         $listRepairStatus = CheckBook::with("repairstat")->select("repair_status_id")->selectRaw("COUNT(*) as jumlahrepairstat")->groupBy("repair_status_id")->orderBy("jumlahrepairstat", "desc")->get();
-        $dataChartRepairStatus = [];
+        $dataChartRepairStatus = ["labels" => [], "datanya" => []];
         foreach($listRepairStatus as $repairstat){
             $dataChartRepairStatus["labels"][] = $repairstat->repairstat->status;
             $dataChartRepairStatus["datanya"][] = $repairstat->jumlahrepairstat;
@@ -47,7 +47,7 @@ class DashboardController extends Controller
         $dataChartRepairStatus["datanya"] = implode(",",$dataChartRepairStatus["datanya"]);
 
         $listWoStatus = CheckBook::with("workorderstatus")->select("work_order_status_id")->selectRaw("COUNT(*) as jumlahwostat")->groupBy("work_order_status_id")->get();
-        $dataChartWorkOrderStatus = [];
+        $dataChartWorkOrderStatus = ["labels" => [], "datanya" => []];
         foreach($listWoStatus as $wostat){
             $dataChartWorkOrderStatus["labels"][] = $wostat->workorderstatus->status;
             $dataChartWorkOrderStatus["datanya"][] = $wostat->jumlahwostat;
@@ -63,7 +63,7 @@ class DashboardController extends Controller
         //->leftjoin('payment_statuses', 'work_orders.payment_status_id', '=', 'payment_statuses.id')
         //->groupBy("payment_status_id", "status")->get();
 
-        $dataChartPaymentStatus = [];
+        $dataChartPaymentStatus = ["labels" => [], "datanya" => []];
         foreach($listPaymentStatus as $paymentstatus){
             $dataChartPaymentStatus["labels"][] = $paymentstatus->status;
             $dataChartPaymentStatus["datanya"][] = $paymentstatus->jumlahpaymentstatus;
@@ -79,7 +79,7 @@ class DashboardController extends Controller
         ->orderBy('jumlahcustname', 'desc')
         ->get();
         
-        $dataChartCustomerName = [];
+        $dataChartCustomerName = ["labels" => [], "datanya" => []];
         foreach($listCustomerName as $custname){
             $dataChartCustomerName["labels"][] = $custname->customer_name;
             $dataChartCustomerName["datanya"][] = $custname->jumlahcustname;
