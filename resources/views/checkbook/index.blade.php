@@ -17,11 +17,13 @@
     <!-- /.card-header -->
     <div id="user_body" class="card-body table-responsive1 p-01">
         <div class="table-toolbar" style="margin-bottom: 1rem;">
+            @if (Auth::check() && Auth::user()->canModifyData())
             <div class="btn-group">
                 <a href="{{ route('checkbook.create') }}" id="editable_table_new" class=" btn btn-default">
                     Add Data &nbsp <i class="fa fa-plus"></i>
                 </a>
             </div>
+            @endif
             <div class="btn-group float-right">
                 <a href="{{ route('checkbook.export') }}" id="editable_table_new" class=" btn btn-default">
                     Export &nbsp <i class="fa fa-save"></i>

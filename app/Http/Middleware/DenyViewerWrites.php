@@ -7,14 +7,15 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Menolak setiap request yang mengubah data jika user bukan administrator.
+ * Menolak setiap request yang mengubah data jika user bukan administrator atau staff.
  *
  * Middleware ini adalah penegak otorisasi yang sebenarnya. Atribut "disabled"
  * dan "pointer-events: none" yang dirakit di controller hanya mematikan tombol
  * di browser dan tidak menahan apa pun di sisi server.
  *
- * Sengaja memakai "bukan administrator" dan bukan "adalah viewer": kalau suatu
- * saat ada role baru, role itu ditolak sampai ada yang sengaja memberi izin.
+ * Sengaja memakai whitelist role yang diizinkan mengubah data (canModifyData),
+ * bukan "adalah viewer": kalau suatu saat ada role baru, role itu ditolak
+ * sampai ada yang sengaja memberi izin.
  */
 class DenyViewerWrites
 {
@@ -61,7 +62,7 @@ class DenyViewerWrites
         }
 
         // Tamu diurus oleh middleware 'auth' pada route masing-masing.
-        if (Auth::check() && ! Auth::user()->isAdministrator()) {
+        if (Auth::check() && ! Auth::user()->canModifyData()) {
             return $this->tolak($request);
         }
 

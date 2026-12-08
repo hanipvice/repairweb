@@ -41,6 +41,7 @@
                     <label for="role">Role <span class="text-danger">*</span></label>
                     <select class="form-control @error('role') is-invalid @enderror" id="role" name="role" required>
                         <option value="administrator" {{ (old('role', $user->role) == 'administrator') ? 'selected' : '' }}>Administrator</option>
+                        <option value="staff" {{ (old('role', $user->role) == 'staff') ? 'selected' : '' }}>Staff</option>
                         <option value="viewer" {{ (old('role', $user->role) == 'viewer') ? 'selected' : '' }}>Viewer</option>
                     </select>
                     @error('role')<div class="invalid-feedback">{{ $message }}</div>@enderror

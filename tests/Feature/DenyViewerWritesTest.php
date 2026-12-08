@@ -82,6 +82,25 @@ class DenyViewerWritesTest extends TestCase
     }
 
     /** @test */
+    public function staff_diizinkan_mengubah_data_operasional_dan_master()
+    {
+        $jalurTulis = [
+            ['POST', '/checkbook'], ['PUT', '/checkbook/1'], ['DELETE', '/checkbook/1'],
+            ['POST', '/workorder'], ['PUT', '/workorder/1'],
+            ['POST', '/product'], ['POST', '/importproduct'],
+            ['POST', '/product1'], ['DELETE', '/product20/3'],
+            ['POST', '/brand'], ['DELETE', '/officer/1'], ['PUT', '/part/2'],
+            ['POST', '/loanbook'], ['DELETE', '/loandata/4'],
+            ['POST', '/updatecheckbookwostatus'], ['POST', '/updateloanbookstatus'],
+            ['POST', '/sendemail'], ['POST', '/sendloanstatusemail'],
+        ];
+
+        foreach ($jalurTulis as list($method, $uri)) {
+            $this->assertSame(200, $this->status($method, $uri, 'staff'), "$method $uri seharusnya diizinkan untuk staff");
+        }
+    }
+
+    /** @test */
     public function jalur_publik_dan_permintaan_baca_tidak_tersentuh()
     {
         $this->assertSame(200, $this->status('POST', '/helpdesk', null));

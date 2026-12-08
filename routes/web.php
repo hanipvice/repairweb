@@ -74,9 +74,9 @@ Route::post('/logout', [LoginController::class,'logout'])->name('logout')->middl
 
 
 Route::get('/checkbook', [CheckbookController::class,'index'])->name('checkbook')->middleware('auth');
-Route::get('/checkbook/create', [CheckbookController::class,'create'])->name('checkbook.create')->middleware('auth');
+Route::get('/checkbook/create', [CheckbookController::class,'create'])->name('checkbook.create')->middleware(['auth', 'role:administrator,staff']);
 Route::post('/checkbook', [CheckbookController::class,'store'])->name('checkbook.store')->middleware('auth');
-Route::get('/checkbook/edit/{id}', [CheckbookController::class,'edit'])->name('checkbook.edit')->middleware('auth');
+Route::get('/checkbook/edit/{id}', [CheckbookController::class,'edit'])->name('checkbook.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::delete('/checkbook/{id}', [CheckbookController::class,'destroy'])->name('checkbook.destroy')->middleware('auth');
 Route::put('/checkbook/{id}', [CheckbookController::class,'update'])->name('checkbook.update')->middleware('auth');
 Route::get('/checkbook/export', [CheckbookController::class,'export'])->name('checkbook.export')->middleware('auth');
@@ -102,9 +102,9 @@ Route::post('sendemail',[WorkorderController::class,'sendemail'])->name('sendema
 Route::get('/woprintreport', [WorkorderController::class,'woprint'])->name('woprintreport')->middleware('auth');
 
 Route::get('/product', [ProductController::class,'index'])->name('product')->middleware('auth');
-Route::get('/product/create', [ProductController::class,'create'])->name('product.create')->middleware('auth');
+Route::get('/product/create', [ProductController::class,'create'])->name('product.create')->middleware(['auth', 'role:administrator,staff']);
 Route::get('/exportproduct', [ProductController::class,'productexport'])->name('exportproduct')->middleware('auth');
-Route::get('/product/edit/{id}', [ProductController::class,'edit'])->name('product.edit')->middleware('auth');
+Route::get('/product/edit/{id}', [ProductController::class,'edit'])->name('product.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/product/{id}', [ProductController::class,'update'])->name('product.update')->middleware('auth');
 Route::post('/importproduct', [ProductController::class,'productimport'])->name('importproduct')->middleware('auth');
 Route::post('/product', [ProductController::class,'store'])->name('product.store')->middleware('auth');
@@ -120,20 +120,20 @@ Route::put('/brand/{id}', [BrandController::class,'update'])->name('brand.update
 Route::get('/brand/export', [BrandController::class,'export'])->name('brand.export')->middleware('auth');
 
 Route::get('/sendunnamaitem', [SendunNamaItemController::class,'index'])->name('sendunnamaitem')->middleware('auth');
-Route::get('/sendunnamaitem/create', [SendunNamaItemController::class,'create'])->name('sendunnamaitem.create')->middleware('auth');
+Route::get('/sendunnamaitem/create', [SendunNamaItemController::class,'create'])->name('sendunnamaitem.create')->middleware(['auth', 'role:administrator,staff']);
 Route::post('/sendunnamaitem', [SendunNamaItemController::class,'store'])->name('sendunnamaitem.store')->middleware('auth');
 
 Route::delete('/sendunnamaitem/{id}', [SendunNamaItemController::class,'destroy'])->name('sendunnamaitem.destroy')->middleware('auth');
-Route::get('/sendunnamaitem/edit/{id}', [SendunNamaItemController::class,'edit'])->name('sendunnamaitem.edit')->middleware('auth');
+Route::get('/sendunnamaitem/edit/{id}', [SendunNamaItemController::class,'edit'])->name('sendunnamaitem.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/sendunnamaitem/{id}', [SendunNamaItemController::class,'update'])->name('sendunnamaitem.update')->middleware('auth');
 Route::get('/sendunnamaitem/export', [SendunNamaItemController::class,'export'])->name('sendunnamaitem.export')->middleware('auth');
 
 Route::get('/tumtecnamaitem', [TumtecNamaItemController::class,'index'])->name('tumtecnamaitem')->middleware('auth');
-Route::get('/tumtecnamaitem/create', [TumtecNamaItemController::class,'create'])->name('tumtecnamaitem.create')->middleware('auth');
+Route::get('/tumtecnamaitem/create', [TumtecNamaItemController::class,'create'])->name('tumtecnamaitem.create')->middleware(['auth', 'role:administrator,staff']);
 Route::post('/tumtecnamaitem', [TumtecNamaItemController::class,'store'])->name('tumtecnamaitem.store')->middleware('auth');
 
 Route::delete('/tumtecnamaitem/{id}', [TumtecNamaItemController::class,'destroy'])->name('tumtecnamaitem.destroy')->middleware('auth');
-Route::get('/tumtecnamaitem/edit/{id}', [TumtecNamaItemController::class,'edit'])->name('tumtecnamaitem.edit')->middleware('auth');
+Route::get('/tumtecnamaitem/edit/{id}', [TumtecNamaItemController::class,'edit'])->name('tumtecnamaitem.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/tumtecnamaitem/{id}', [TumtecNamaItemController::class,'update'])->name('tumtecnamaitem.update')->middleware('auth');
 Route::get('/tumtecnamaitem/export', [TumtecNamaItemController::class,'export'])->name('tumtecnamaitem.export')->middleware('auth');
 
@@ -248,142 +248,142 @@ Route::post('product19list', [Product19Controller::class,'product19list'])->name
 Route::post('product20list', [Product20Controller::class,'product20list'])->name('product20list')->middleware('auth');
 
 
-Route::get('/product1/create', [Product1Controller::class,'create'])->name('product1.create')->middleware('auth');
+Route::get('/product1/create', [Product1Controller::class,'create'])->name('product1.create')->middleware(['auth', 'role:administrator,staff']);
 Route::get('/exportproduct1', [Product1Controller::class,'productexport'])->name('exportproduct1')->middleware('auth');
-Route::get('/product1/edit/{id}', [Product1Controller::class,'edit'])->name('product1.edit')->middleware('auth');
+Route::get('/product1/edit/{id}', [Product1Controller::class,'edit'])->name('product1.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/product1/{id}', [Product1Controller::class,'update'])->name('product1.update')->middleware('auth');
 Route::post('/product1', [Product1Controller::class,'store'])->name('product1.store')->middleware('auth');
 Route::delete('/product1/{id}', [Product1Controller::class,'destroy'])->name('product1.destroy')->middleware('auth');
 
-Route::get('/product2/create', [Product2Controller::class,'create'])->name('product2.create')->middleware('auth');
+Route::get('/product2/create', [Product2Controller::class,'create'])->name('product2.create')->middleware(['auth', 'role:administrator,staff']);
 Route::get('/exportproduct2', [Product2Controller::class,'productexport'])->name('exportproduct2')->middleware('auth');
-Route::get('/product2/edit/{id}', [Product2Controller::class,'edit'])->name('product2.edit')->middleware('auth');
+Route::get('/product2/edit/{id}', [Product2Controller::class,'edit'])->name('product2.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/product2/{id}', [Product2Controller::class,'update'])->name('product2.update')->middleware('auth');
 Route::post('/product2', [Product2Controller::class,'store'])->name('product2.store')->middleware('auth');
 Route::delete('/product2/{id}', [Product2Controller::class,'destroy'])->name('product2.destroy')->middleware('auth');
 
-Route::get('/product3/create', [Product3Controller::class,'create'])->name('product3.create')->middleware('auth');
+Route::get('/product3/create', [Product3Controller::class,'create'])->name('product3.create')->middleware(['auth', 'role:administrator,staff']);
 Route::get('/exportproduct3', [Product3Controller::class,'productexport'])->name('exportproduct3')->middleware('auth');
-Route::get('/product3/edit/{id}', [Product3Controller::class,'edit'])->name('product3.edit')->middleware('auth');
+Route::get('/product3/edit/{id}', [Product3Controller::class,'edit'])->name('product3.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/product3/{id}', [Product3Controller::class,'update'])->name('product3.update')->middleware('auth');
 Route::post('/product3', [Product3Controller::class,'store'])->name('product3.store')->middleware('auth');
 Route::delete('/product3/{id}', [Product3Controller::class,'destroy'])->name('product3.destroy')->middleware('auth');
 
-Route::get('/product4/create', [Product4Controller::class,'create'])->name('product4.create')->middleware('auth');
+Route::get('/product4/create', [Product4Controller::class,'create'])->name('product4.create')->middleware(['auth', 'role:administrator,staff']);
 Route::get('/exportproduct4', [Product4Controller::class,'productexport'])->name('exportproduct4')->middleware('auth');
-Route::get('/product4/edit/{id}', [Product4Controller::class,'edit'])->name('product4.edit')->middleware('auth');
+Route::get('/product4/edit/{id}', [Product4Controller::class,'edit'])->name('product4.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/product4/{id}', [Product4Controller::class,'update'])->name('product4.update')->middleware('auth');
 Route::post('/product4', [Product4Controller::class,'store'])->name('product4.store')->middleware('auth');
 Route::delete('/product4/{id}', [Product4Controller::class,'destroy'])->name('product4.destroy')->middleware('auth');
 
-Route::get('/product5/create', [Product5Controller::class,'create'])->name('product5.create')->middleware('auth');
+Route::get('/product5/create', [Product5Controller::class,'create'])->name('product5.create')->middleware(['auth', 'role:administrator,staff']);
 Route::get('/exportproduct5', [Product5Controller::class,'productexport'])->name('exportproduct5')->middleware('auth');
-Route::get('/product5/edit/{id}', [Product5Controller::class,'edit'])->name('product5.edit')->middleware('auth');
+Route::get('/product5/edit/{id}', [Product5Controller::class,'edit'])->name('product5.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/product5/{id}', [Product5Controller::class,'update'])->name('product5.update')->middleware('auth');
 Route::post('/product5', [Product5Controller::class,'store'])->name('product5.store')->middleware('auth');
 Route::delete('/product5/{id}', [Product5Controller::class,'destroy'])->name('product5.destroy')->middleware('auth');
 
-Route::get('/product6/create', [Product6Controller::class,'create'])->name('product6.create')->middleware('auth');
+Route::get('/product6/create', [Product6Controller::class,'create'])->name('product6.create')->middleware(['auth', 'role:administrator,staff']);
 Route::get('/exportproduct6', [Product6Controller::class,'productexport'])->name('exportproduct6')->middleware('auth');
-Route::get('/product6/edit/{id}', [Product6Controller::class,'edit'])->name('product6.edit')->middleware('auth');
+Route::get('/product6/edit/{id}', [Product6Controller::class,'edit'])->name('product6.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/product6/{id}', [Product6Controller::class,'update'])->name('product6.update')->middleware('auth');
 Route::post('/product6', [Product6Controller::class,'store'])->name('product6.store')->middleware('auth');
 Route::delete('/product6/{id}', [Product6Controller::class,'destroy'])->name('product6.destroy')->middleware('auth');
 
-Route::get('/product7/create', [Product7Controller::class,'create'])->name('product7.create')->middleware('auth');
+Route::get('/product7/create', [Product7Controller::class,'create'])->name('product7.create')->middleware(['auth', 'role:administrator,staff']);
 Route::get('/exportproduct7', [Product7Controller::class,'productexport'])->name('exportproduct7')->middleware('auth');
-Route::get('/product7/edit/{id}', [Product7Controller::class,'edit'])->name('product7.edit')->middleware('auth');
+Route::get('/product7/edit/{id}', [Product7Controller::class,'edit'])->name('product7.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/product7/{id}', [Product7Controller::class,'update'])->name('product7.update')->middleware('auth');
 Route::post('/product7', [Product7Controller::class,'store'])->name('product7.store')->middleware('auth');
 Route::delete('/product7/{id}', [Product7Controller::class,'destroy'])->name('product7.destroy')->middleware('auth');
 
-Route::get('/product8/create', [Product8Controller::class,'create'])->name('product8.create')->middleware('auth');
+Route::get('/product8/create', [Product8Controller::class,'create'])->name('product8.create')->middleware(['auth', 'role:administrator,staff']);
 Route::get('/exportproduct8', [Product8Controller::class,'productexport'])->name('exportproduct8')->middleware('auth');
-Route::get('/product8/edit/{id}', [Product8Controller::class,'edit'])->name('product8.edit')->middleware('auth');
+Route::get('/product8/edit/{id}', [Product8Controller::class,'edit'])->name('product8.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/product8/{id}', [Product8Controller::class,'update'])->name('product8.update')->middleware('auth');
 Route::post('/product8', [Product8Controller::class,'store'])->name('product8.store')->middleware('auth');
 Route::delete('/product8/{id}', [Product8Controller::class,'destroy'])->name('product8.destroy')->middleware('auth');
 
-Route::get('/product9/create', [Product9Controller::class,'create'])->name('product9.create')->middleware('auth');
+Route::get('/product9/create', [Product9Controller::class,'create'])->name('product9.create')->middleware(['auth', 'role:administrator,staff']);
 Route::get('/exportproduct9', [Product9Controller::class,'productexport'])->name('exportproduct9')->middleware('auth');
-Route::get('/product9/edit/{id}', [Product9Controller::class,'edit'])->name('product9.edit')->middleware('auth');
+Route::get('/product9/edit/{id}', [Product9Controller::class,'edit'])->name('product9.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/product9/{id}', [Product9Controller::class,'update'])->name('product9.update')->middleware('auth');
 Route::post('/product9', [Product9Controller::class,'store'])->name('product9.store')->middleware('auth');
 Route::delete('/product9/{id}', [Product9Controller::class,'destroy'])->name('product9.destroy')->middleware('auth');
 
-Route::get('/product10/create', [Product10Controller::class,'create'])->name('product10.create')->middleware('auth');
+Route::get('/product10/create', [Product10Controller::class,'create'])->name('product10.create')->middleware(['auth', 'role:administrator,staff']);
 Route::get('/exportproduct10', [Product10Controller::class,'productexport'])->name('exportproduct10')->middleware('auth');
-Route::get('/product10/edit/{id}', [Product10Controller::class,'edit'])->name('product10.edit')->middleware('auth');
+Route::get('/product10/edit/{id}', [Product10Controller::class,'edit'])->name('product10.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/product10/{id}', [Product10Controller::class,'update'])->name('product10.update')->middleware('auth');
 Route::post('/product10', [Product10Controller::class,'store'])->name('product10.store')->middleware('auth');
 Route::delete('/product10/{id}', [Product10Controller::class,'destroy'])->name('product10.destroy')->middleware('auth');
 
-Route::get('/product11/create', [Product11Controller::class,'create'])->name('product11.create')->middleware('auth');
+Route::get('/product11/create', [Product11Controller::class,'create'])->name('product11.create')->middleware(['auth', 'role:administrator,staff']);
 Route::get('/exportproduct11', [Product11Controller::class,'productexport'])->name('exportproduct11')->middleware('auth');
-Route::get('/product11/edit/{id}', [Product11Controller::class,'edit'])->name('product11.edit')->middleware('auth');
+Route::get('/product11/edit/{id}', [Product11Controller::class,'edit'])->name('product11.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/product11/{id}', [Product11Controller::class,'update'])->name('product11.update')->middleware('auth');
 Route::post('/product11', [Product11Controller::class,'store'])->name('product11.store')->middleware('auth');
 Route::delete('/product11/{id}', [Product11Controller::class,'destroy'])->name('product11.destroy')->middleware('auth');
 
-Route::get('/product12/create', [Product12Controller::class,'create'])->name('product12.create')->middleware('auth');
+Route::get('/product12/create', [Product12Controller::class,'create'])->name('product12.create')->middleware(['auth', 'role:administrator,staff']);
 Route::get('/exportproduct12', [Product12Controller::class,'productexport'])->name('exportproduct12')->middleware('auth');
-Route::get('/product12/edit/{id}', [Product12Controller::class,'edit'])->name('product12.edit')->middleware('auth');
+Route::get('/product12/edit/{id}', [Product12Controller::class,'edit'])->name('product12.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/product12/{id}', [Product12Controller::class,'update'])->name('product12.update')->middleware('auth');
 Route::post('/product12', [Product12Controller::class,'store'])->name('product12.store')->middleware('auth');
 Route::delete('/product12/{id}', [Product12Controller::class,'destroy'])->name('product12.destroy')->middleware('auth');
 
-Route::get('/product13/create', [Product13Controller::class,'create'])->name('product13.create')->middleware('auth');
+Route::get('/product13/create', [Product13Controller::class,'create'])->name('product13.create')->middleware(['auth', 'role:administrator,staff']);
 Route::get('/exportproduct13', [Product13Controller::class,'productexport'])->name('exportproduct13')->middleware('auth');
-Route::get('/product13/edit/{id}', [Product13Controller::class,'edit'])->name('product13.edit')->middleware('auth');
+Route::get('/product13/edit/{id}', [Product13Controller::class,'edit'])->name('product13.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/product13/{id}', [Product13Controller::class,'update'])->name('product13.update')->middleware('auth');
 Route::post('/product13', [Product13Controller::class,'store'])->name('product13.store')->middleware('auth');
 Route::delete('/product13/{id}', [Product13Controller::class,'destroy'])->name('product13.destroy')->middleware('auth');
 
-Route::get('/product14/create', [Product14Controller::class,'create'])->name('product14.create')->middleware('auth');
+Route::get('/product14/create', [Product14Controller::class,'create'])->name('product14.create')->middleware(['auth', 'role:administrator,staff']);
 Route::get('/exportproduct14', [Product14Controller::class,'productexport'])->name('exportproduct14')->middleware('auth');
-Route::get('/product14/edit/{id}', [Product14Controller::class,'edit'])->name('product14.edit')->middleware('auth');
+Route::get('/product14/edit/{id}', [Product14Controller::class,'edit'])->name('product14.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/product14/{id}', [Product14Controller::class,'update'])->name('product14.update')->middleware('auth');
 Route::post('/product14', [Product14Controller::class,'store'])->name('product14.store')->middleware('auth');
 Route::delete('/product14/{id}', [Product14Controller::class,'destroy'])->name('product14.destroy')->middleware('auth');
 
-Route::get('/product15/create', [Product15Controller::class,'create'])->name('product15.create')->middleware('auth');
+Route::get('/product15/create', [Product15Controller::class,'create'])->name('product15.create')->middleware(['auth', 'role:administrator,staff']);
 Route::get('/exportproduct15', [Product15Controller::class,'productexport'])->name('exportproduct15')->middleware('auth');
-Route::get('/product15/edit/{id}', [Product15Controller::class,'edit'])->name('product15.edit')->middleware('auth');
+Route::get('/product15/edit/{id}', [Product15Controller::class,'edit'])->name('product15.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/product15/{id}', [Product15Controller::class,'update'])->name('product15.update')->middleware('auth');
 Route::post('/product15', [Product15Controller::class,'store'])->name('product15.store')->middleware('auth');
 Route::delete('/product15/{id}', [Product15Controller::class,'destroy'])->name('product15.destroy')->middleware('auth');
 
-Route::get('/product16/create', [Product16Controller::class,'create'])->name('product16.create')->middleware('auth');
+Route::get('/product16/create', [Product16Controller::class,'create'])->name('product16.create')->middleware(['auth', 'role:administrator,staff']);
 Route::get('/exportproduct16', [Product16Controller::class,'productexport'])->name('exportproduct16')->middleware('auth');
-Route::get('/product16/edit/{id}', [Product16Controller::class,'edit'])->name('product16.edit')->middleware('auth');
+Route::get('/product16/edit/{id}', [Product16Controller::class,'edit'])->name('product16.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/product16/{id}', [Product16Controller::class,'update'])->name('product16.update')->middleware('auth');
 Route::post('/product16', [Product16Controller::class,'store'])->name('product16.store')->middleware('auth');
 Route::delete('/product16/{id}', [Product16Controller::class,'destroy'])->name('product16.destroy')->middleware('auth');
 
-Route::get('/product17/create', [Product17Controller::class,'create'])->name('product17.create')->middleware('auth');
+Route::get('/product17/create', [Product17Controller::class,'create'])->name('product17.create')->middleware(['auth', 'role:administrator,staff']);
 Route::get('/exportproduct17', [Product17Controller::class,'productexport'])->name('exportproduct17')->middleware('auth');
-Route::get('/product17/edit/{id}', [Product17Controller::class,'edit'])->name('product17.edit')->middleware('auth');
+Route::get('/product17/edit/{id}', [Product17Controller::class,'edit'])->name('product17.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/product17/{id}', [Product17Controller::class,'update'])->name('product17.update')->middleware('auth');
 Route::post('/product17', [Product17Controller::class,'store'])->name('product17.store')->middleware('auth');
 Route::delete('/product17/{id}', [Product17Controller::class,'destroy'])->name('product17.destroy')->middleware('auth');
 
-Route::get('/product18/create', [Product18Controller::class,'create'])->name('product18.create')->middleware('auth');
+Route::get('/product18/create', [Product18Controller::class,'create'])->name('product18.create')->middleware(['auth', 'role:administrator,staff']);
 Route::get('/exportproduct18', [Product18Controller::class,'productexport'])->name('exportproduct18')->middleware('auth');
-Route::get('/product18/edit/{id}', [Product18Controller::class,'edit'])->name('product18.edit')->middleware('auth');
+Route::get('/product18/edit/{id}', [Product18Controller::class,'edit'])->name('product18.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/product18/{id}', [Product18Controller::class,'update'])->name('product18.update')->middleware('auth');
 Route::post('/product18', [Product18Controller::class,'store'])->name('product18.store')->middleware('auth');
 Route::delete('/product18/{id}', [Product18Controller::class,'destroy'])->name('product18.destroy')->middleware('auth');
 
-Route::get('/product19/create', [Product19Controller::class,'create'])->name('product19.create')->middleware('auth');
+Route::get('/product19/create', [Product19Controller::class,'create'])->name('product19.create')->middleware(['auth', 'role:administrator,staff']);
 Route::get('/exportproduct19', [Product19Controller::class,'productexport'])->name('exportproduct19')->middleware('auth');
-Route::get('/product19/edit/{id}', [Product19Controller::class,'edit'])->name('product19.edit')->middleware('auth');
+Route::get('/product19/edit/{id}', [Product19Controller::class,'edit'])->name('product19.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/product19/{id}', [Product19Controller::class,'update'])->name('product19.update')->middleware('auth');
 Route::post('/product19', [Product19Controller::class,'store'])->name('product19.store')->middleware('auth');
 Route::delete('/product19/{id}', [Product19Controller::class,'destroy'])->name('product19.destroy')->middleware('auth');
 
-Route::get('/product20/create', [Product20Controller::class,'create'])->name('product20.create')->middleware('auth');
+Route::get('/product20/create', [Product20Controller::class,'create'])->name('product20.create')->middleware(['auth', 'role:administrator,staff']);
 Route::get('/exportproduct20', [Product20Controller::class,'productexport'])->name('exportproduct20')->middleware('auth');
-Route::get('/product20/edit/{id}', [Product20Controller::class,'edit'])->name('product20.edit')->middleware('auth');
+Route::get('/product20/edit/{id}', [Product20Controller::class,'edit'])->name('product20.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/product20/{id}', [Product20Controller::class,'update'])->name('product20.update')->middleware('auth');
 Route::post('/product20', [Product20Controller::class,'store'])->name('product20.store')->middleware('auth');
 Route::delete('/product20/{id}', [Product20Controller::class,'destroy'])->name('product20.destroy')->middleware('auth');
@@ -396,9 +396,9 @@ Route::post('sendrepairstatusemail',[RepairStatusRepairController::class,'sendre
 
 
 Route::get('/loanbook', [LoanbookController::class,'index'])->name('loanbook')->middleware('auth');
-Route::get('/loanbook/create', [LoanbookController::class,'create'])->name('loanbook.create')->middleware('auth');
+Route::get('/loanbook/create', [LoanbookController::class,'create'])->name('loanbook.create')->middleware(['auth', 'role:administrator,staff']);
 Route::post('/loanbook', [LoanbookController::class,'store'])->name('loanbook.store')->middleware('auth');
-Route::get('/loanbook/edit/{id}', [LoanbookController::class,'edit'])->name('loanbook.edit')->middleware('auth');
+Route::get('/loanbook/edit/{id}', [LoanbookController::class,'edit'])->name('loanbook.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::delete('/loanbook/{id}', [LoanbookController::class,'destroy'])->name('loanbook.destroy')->middleware('auth');
 Route::put('/loanbook/{id}', [LoanbookController::class,'update'])->name('loanbook.update')->middleware('auth');
 Route::get('/loanbook/export', [LoanbookController::class,'export'])->name('loanbook.export')->middleware('auth');
@@ -411,12 +411,12 @@ Route::post('getproductinformationdetail',[LoanbookController::class,'getproduct
 
 
 Route::get('/loandata', [LoandataController::class,'index'])->name('braloandatand')->middleware('auth');
-Route::get('/loandata/create', [LoandataController::class,'create'])->name('loandata.create')->middleware('auth');
+Route::get('/loandata/create', [LoandataController::class,'create'])->name('loandata.create')->middleware(['auth', 'role:administrator,staff']);
 Route::post('/loandata', [LoandataController::class,'store'])->name('loandata.store')->middleware('auth');
 Route::get('/exportloandata', [LoandataController::class,'exportloandata'])->name('exportloandata')->middleware('auth');
 
 Route::delete('/loandata/{id}', [LoandataController::class,'destroy'])->name('loandata.destroy')->middleware('auth');
-Route::get('/loandata/edit/{id}', [LoandataController::class,'edit'])->name('loandata.edit')->middleware('auth');
+Route::get('/loandata/edit/{id}', [LoandataController::class,'edit'])->name('loandata.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::put('/loandata/{id}', [LoandataController::class,'update'])->name('loandata.update')->middleware('auth');
 Route::get('/braloandatand/export', [LoandataController::class,'export'])->name('loandata.export')->middleware('auth');
 Route::post('loandatalist', [LoandataController::class,'loandatalist'])->name('loandatalist')->middleware('auth');
@@ -440,11 +440,10 @@ Route::get('/caricompanygcaptcha', [HelpdeskGcaptchaController::class,'caricompa
 Route::get('/reload-captcha', [HelpdeskController::class,'reloadCaptcha'])->name('reload-captcha');
 Route::get('/reload-captcha-service', [HelpdeskController::class,'reloadCaptchaService'])->name('reload-captcha-service');
 
-Route::get('/user-access-log', [UserAccessLogController::class, 'index'])->name('user_access_logs')->middleware('auth');
-Route::post('/user-access-log/data', [UserAccessLogController::class, 'loadData'])->name('user_access_logs.data')->middleware('auth');
-
-// User Management - Only Administrator
+// User Management & Access Log - Only Administrator
 Route::middleware(['auth', 'role:administrator'])->group(function () {
+    Route::get('/user-access-log', [UserAccessLogController::class, 'index'])->name('user_access_logs');
+    Route::post('/user-access-log/data', [UserAccessLogController::class, 'loadData'])->name('user_access_logs.data');
     Route::get('/user-management', [UserManagementController::class, 'index'])->name('user-management');
     Route::post('/user-management/data', [UserManagementController::class, 'loadData'])->name('user-management.data');
     Route::get('/user-management/create', [UserManagementController::class, 'create'])->name('user-management.create');
@@ -455,9 +454,9 @@ Route::middleware(['auth', 'role:administrator'])->group(function () {
 });
 
 /*
-Route::get('/checkbook/create', [CheckbookController::class,'create'])->name('checkbook.create')->middleware('auth');
+Route::get('/checkbook/create', [CheckbookController::class,'create'])->name('checkbook.create')->middleware(['auth', 'role:administrator,staff']);
 Route::post('/checkbook', [CheckbookController::class,'store'])->name('checkbook.store')->middleware('auth');
-Route::get('/checkbook/edit/{id}', [CheckbookController::class,'edit'])->name('checkbook.edit')->middleware('auth');
+Route::get('/checkbook/edit/{id}', [CheckbookController::class,'edit'])->name('checkbook.edit')->middleware(['auth', 'role:administrator,staff']);
 Route::delete('/checkbook/{id}', [CheckbookController::class,'destroy'])->name('checkbook.destroy')->middleware('auth');
 Route::put('/checkbook/{id}', [CheckbookController::class,'update'])->name('checkbook.update')->middleware('auth');
 Route::get('/checkbook/export', [CheckbookController::class,'export'])->name('checkbook.export')->middleware('auth');

@@ -1,67 +1,187 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400"></a></p>
+# Prodream Repair Web (`repairweb`)
 
-<p align="center">
-<a href="https://travis-ci.org/laravel/framework"><img src="https://travis-ci.org/laravel/framework.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi web manajemen operasional perbaikan, peminjaman alat, dan inventaris perangkat berbasis **Laravel 8** dan **AdminLTE 3**.
 
-## About Laravel
+## Fitur Utama
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **Dashboard** (`/home`): Ringkasan status perbaikan, grafik transaksi, dan ketersediaan alat (via stored procedure `get_availabletool`).
+- **Operasional Repair & Loan**: Check Book, Work Order & Detail Work Order, Loan Book, Loan Data, Loan Status Report, Input Data, serta cetak Receipt / Report PDF (`barryvdh/laravel-dompdf`) dan Export Excel (`maatwebsite/excel`).
+- **Master Data & Katalog Alat**: Brands, Types, Parts, Positions, Officers, Repair Categories, Repair Statuses, Work Order Statuses, Warranty Statuses, Sendun/Tumtec Nama Item, serta katalog `Product` dan `Product1`–`Product20` (beserta import CSV/XLSX/XLS di `POST /importproduct`).
+- **User Management & Access Log**: Pengelolaan user dan pencatatan log akses (khusus role `administrator`).
+- **Helpdesk Publik**: Form helpdesk dengan proteksi Google reCAPTCHA v2 (`biscolab/laravel-recaptcha`).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+---
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Prasyarat
 
-## Learning Laravel
+- **PHP** `^7.3` atau `^8.0` (dengan ekstensi `pdo_mysql`, `zip`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`, `gd`/`fileinfo`)
+- **Composer** `2.x`
+- **MySQL** (atau MariaDB yang kompatibel, atau jalankan lewat Docker)
+- **Node.js & NPM** *(opsional, hanya dibutuhkan jika ingin memodifikasi/compile ulang asset JS/CSS via Laravel Mix)*
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+---
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains over 1500 video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## 1. Instalasi Dependensi
 
-## Laravel Sponsors
+Clone repository lalu masuk ke direktori project dan install dependensi PHP:
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the Laravel [Patreon page](https://patreon.com/taylorotwell).
+```bash
+composer install
+```
 
-### Premium Partners
+*(Opsional)* Jika perlu membangun ulang asset frontend:
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Cubet Techno Labs](https://cubettech.com)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[Many](https://www.many.co.uk)**
-- **[Webdock, Fast VPS Hosting](https://www.webdock.io/en)**
-- **[DevSquad](https://devsquad.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[OP.GG](https://op.gg)**
-- **[CMS Max](https://www.cmsmax.com/)**
-- **[WebReinvent](https://webreinvent.com/?utm_source=laravel&utm_medium=github&utm_campaign=patreon-sponsors)**
-- **[Lendio](https://lendio.com)**
-- **[Romega Software](https://romegasoftware.com)**
+```bash
+npm install
+npm run dev
+```
 
-## Contributing
+---
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## 2. Konfigurasi Environment (`.env`)
 
-## Code of Conduct
+Salin berkas `.env.example` menjadi `.env`, lalu generate `APP_KEY`:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+cp .env.example .env
+php artisan key:generate
+```
 
-## Security Vulnerabilities
+Sesuaikan variabel penting di `.env`:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Aplikasi
+```env
+APP_NAME="Prodream Repair"
+APP_ENV=local
+APP_DEBUG=true
+APP_URL=http://127.0.0.1:8000
+```
 
-## License
+> Untuk environment production, pastikan `APP_ENV=production` dan `APP_DEBUG=false`.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
-# repairweb
+### Database (MySQL)
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=repairwo_db
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+### Email (Notifikasi Work Order / Repair Status)
+```env
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.example.com
+MAIL_PORT=587
+MAIL_USERNAME=
+MAIL_PASSWORD=
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS=noreply@example.com
+MAIL_FROM_NAME="${APP_NAME}"
+```
+
+> Catatan: `.env.example` bawaan Laravel menuliskan `MAIL_MAILER=smtp`, sementara beberapa konfigurasi lama mungkin memakai `MAIL_DRIVER`. Di Laravel 8, gunakan `MAIL_MAILER`.
+
+### Google reCAPTCHA v2 (Untuk Helpdesk)
+Tambahkan kunci reCAPTCHA Anda ke `.env` (dibaca oleh `config/recaptcha.php`):
+
+```env
+RECAPTCHA_SITE_KEY=your_site_key
+RECAPTCHA_SECRET_KEY=your_secret_key
+```
+
+---
+
+## 3. Setup Database
+
+### Opsi A: Jalankan MySQL Lokal / Docker Compose
+
+Jika belum memiliki server MySQL lokal, project menyediakan `docker-compose.yml` untuk menjalankan MySQL dan phpMyAdmin:
+
+```bash
+docker compose up -d
+```
+
+Layanan yang aktif dari `docker-compose.yml`:
+- **MySQL**: `127.0.0.1:3306` (`username: root`, `password: hanip123`)
+- **phpMyAdmin**: [http://localhost:8080](http://localhost:8080)
+
+Buat database kosong terlebih dahulu (misalnya `repairwo_db`) melalui MySQL client atau phpMyAdmin:
+
+```sql
+CREATE DATABASE repairwo_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+### Opsi B: Build Skema dari Zero dengan Migration & Seeder (Direkomendasikan)
+
+Seluruh skema (40+ tabel termasuk katalog `Product1`–`Product20` dan stored procedure `get_availabletool`) sudah tercakup di `database/migrations`:
+
+```bash
+php artisan migrate
+```
+
+Setelah tabel terbentuk, jalankan seeder untuk mengisi **data acuan** (52 baris pada 11 tabel lookup seperti `positions`, `brands`, `types`, `repair_categories`, `repair_statuses`, `work_order_statuses`, `warranty_statuses`, `payment_statuses`, `loan_statuses`, `sendun_nama_item`, `tumtec_nama_item`) dan membuat **akun administrator awal**:
+
+```bash
+ADMIN_EMAIL=admin@contoh.test ADMIN_PASSWORD='password-minimal-12-karakter' php artisan db:seed
+```
+
+Variabel environment opsional untuk `AdminUserSeeder`:
+- `ADMIN_EMAIL` *(wajib agar akun admin dibuat)*
+- `ADMIN_PASSWORD` *(wajib, minimal **12 karakter**)*
+- `ADMIN_NAME` *(opsional, default: `Administrator`)*
+
+> Jika `ADMIN_EMAIL` atau `ADMIN_PASSWORD` tidak diisi, `AdminUserSeeder` akan dilewati. Karena route pendaftaran mandiri (`/register`) sudah dinonaktifkan, Anda **wajib** memiliki minimal satu akun administrator dari seeder ini (atau dari database existing) untuk bisa login.
+>
+> `ReferenceDataSeeder` menggunakan `upsert`, sehingga aman dijalankan ulang tanpa menduplikasi data.
+
+### Opsi C: Restore dari Dump SQL (Jika Menggunakan Data Eksisting)
+
+Jika ingin memakai data historis eksisting, Anda dapat mengimpor berkas `repairwo_db.sql` ke database MySQL yang sudah dibuat, lalu pastikan koneksi `.env` mengarah ke database tersebut.
+
+---
+
+## 4. Menjalankan Project
+
+Pastikan direktori `storage/` dan `bootstrap/cache/` dapat ditulisi oleh PHP/web server:
+
+```bash
+chmod -R ug+rwx storage bootstrap/cache
+```
+
+Jalankan server development Laravel:
+
+```bash
+php artisan serve
+```
+
+Akses aplikasi melalui browser:
+- **URL Utama:** `http://127.0.0.1:8000` (otomatis diarahkan ke `/home` atau `/login` jika belum masuk)
+- **Halaman Login:** `http://127.0.0.1:8000/login` (dilindungi rate limiter 10 percobaan per menit)
+
+---
+
+## 5. Role & Manajemen Pengguna
+
+- **Role `administrator`**: Memiliki akses penuh untuk membaca dan mengubah data, termasuk modul User Management untuk membuat/mengelola akun pengguna lain.
+- **Role selain `administrator` (mis. `viewer`)**: Middleware `App\Http\Middleware\DenyViewerWrites` menolak seluruh request tulis (`POST`, `PUT`, `PATCH`, `DELETE`) di sisi server, kecuali endpoint baca berbasis `POST` (DataTables/lookup), `logout`, dan jalur helpdesk publik.
+
+---
+
+## 6. Menjalankan Pengujian (Tests)
+
+Project memiliki feature test regresi untuk otorisasi middleware dan validasi upload import produk (`tests/Feature/DenyViewerWritesTest.php` dan `tests/Feature/ProductImportUploadTest.php`):
+
+```bash
+php artisan test --filter="DenyViewerWritesTest|ProductImportUploadTest"
+```
+
+---
+
+## 7. Catatan & Troubleshooting
+
+- **Stored Procedure `get_availabletool`:** `DashboardController` memanggil `DB::select('call get_availabletool()')`. Pastikan user database MySQL memiliki hak akses untuk membuat dan mengeksekusi stored procedure (`CREATE ROUTINE` / `EXECUTE`). Migration `2026_09_17_000800_create_get_availabletool_procedure.php` sudah dibuat tanpa klausa `DEFINER` agar portabel di berbagai environment.
+- **Database Kosong saat Pertama Login:** `DashboardController` sudah menangani array grafik kosong agar tetap bisa dirender sebelum ada transaksi Check Book / Work Order.
+- **Import Data Produk:** Berkas import (`.csv`, `.xlsx`, `.xls`) divalidasi dan disimpan sementara di luar document root (`storage/app/...`) lalu dihapus setelah selesai diproses.
+- **Deployment dengan `dockerfile`:** Berkas `dockerfile` yang ada menggunakan base `php:7.3-apache` (`DocumentRoot` ke `/var/www/html/public`), namun belum mengatur permission `storage`/`bootstrap/cache` secara penuh — lengkapi konfigurasi web server dan hak akses direktori sebelum dipakai di production.

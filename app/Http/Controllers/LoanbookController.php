@@ -240,6 +240,12 @@ class LoanbookController extends Controller
             $data_arr = array(); 
             $sno = $start+1; 
             
+            $readOnly = \Illuminate\Support\Facades\Auth::check() && ! \Illuminate\Support\Facades\Auth::user()->canModifyData();
+            $dropdownClass = $readOnly ? '' : 'dropdown-toggle';
+            $dropdownAttr = $readOnly ? 'style="pointer-events: none;"' : 'data-toggle="dropdown" aria-expanded="false"';
+            $actionDisabledClass = $readOnly ? 'disabled' : '';
+            $actionDisabledStyle = $readOnly ? 'pointer-events: none; opacity: 0.6;' : '';
+
             foreach($records as $record){
                 $id = $record->id;
                 $allproduct_id = $record->allproduct_id;
@@ -278,19 +284,19 @@ class LoanbookController extends Controller
                                         <a href="" style="background-color:'.$record->backcolor.';
                                         border: 1px solid #ccc;
                                         color: '.$record->color.'; padding: 0.575rem 0.75rem;
-                                        line-height: 1.5;" class="valueloanstatusdropdown'.$id.' btn btn-white btn-sm btn-rounded dropdown-toggle" data-idstatus="'.$record->idloan.'" data-toggle="dropdown" aria-expanded="false">'.$record->crstatus.'</a>
+                                        line-height: 1.5; '.($readOnly ? 'pointer-events: none;' : '').'" class="valueloanstatusdropdown'.$id.' btn btn-white btn-sm btn-rounded '.$dropdownClass.'" data-idstatus="'.$record->idloan.'" '.$dropdownAttr.'>'.$record->crstatus.'</a>
                                         <div class="dropdown-menu">'.$loanstatuslist.'
                                         </div>
                                     </div>
                                 </td>',
                     "Action" => '<td class="row">'.
-                                '<a class="deleteclicked btn btn-danger" href="#"  onclick="conformdelete('.$id.')"><i class="fas fa-trash-alt"></i></a>'.
+                                '<a class="deleteclicked btn btn-danger '.$actionDisabledClass.'" style="'.$actionDisabledStyle.'" href="#" '.($readOnly ? '' : 'onclick="conformdelete('.$id.')"').'><i class="fas fa-trash-alt"></i></a>'.
                                 '<form id="formdelete'.$id.'" action="'.route('loanbook.destroy', $id).'" method="POST"
                                     class="mr-2">
                                     <input type="hidden" name="_token" value="'.csrf_token().
                                     '"><input type="hidden" name="_method" value="DELETE">'.   
                                 '</form>                    
-                                <a class="btn btn-warning mr-1" style="display: initial !important;" href="'.route('loanbook.edit', $id).'">
+                                <a class="btn btn-warning mr-1 '.$actionDisabledClass.'" style="display: initial !important; '.$actionDisabledStyle.'" href="'.route('loanbook.edit', $id).'">
                                     <i class="fas fa-edit"></i>
                                 </a>
                             </td>'                 

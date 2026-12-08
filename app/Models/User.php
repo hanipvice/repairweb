@@ -33,9 +33,19 @@ class User extends Authenticatable
         return $this->role === 'administrator';
     }
 
+    public function isStaff(): bool
+    {
+        return $this->role === 'staff';
+    }
+
     public function isViewer(): bool
     {
         return $this->role === 'viewer';
+    }
+
+    public function canModifyData(): bool
+    {
+        return in_array($this->role, ['administrator', 'staff'], true);
     }
 
     public function accessLogs()

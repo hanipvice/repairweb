@@ -38,9 +38,13 @@ class UserManagementController extends Controller
 
         $data = [];
         foreach ($users as $user) {
-            $roleBadge = $user->role === 'administrator'
-                ? '<span class="badge badge-danger">Administrator</span>'
-                : '<span class="badge badge-info">Viewer</span>';
+            if ($user->role === 'administrator') {
+                $roleBadge = '<span class="badge badge-danger">Administrator</span>';
+            } elseif ($user->role === 'staff') {
+                $roleBadge = '<span class="badge badge-success">Staff</span>';
+            } else {
+                $roleBadge = '<span class="badge badge-info">Viewer</span>';
+            }
 
             $isSelf = $user->id === Auth::id();
             $actions = '<a href="' . route('user-management.edit', $user->id) . '" class="btn btn-sm btn-warning"><i class="fas fa-edit"></i> Edit</a>';
@@ -77,7 +81,7 @@ class UserManagementController extends Controller
             'name'                  => 'required|string|max:255',
             'email'                 => 'required|email|unique:users,email',
             'password'              => 'required|min:6|confirmed',
-            'role'                  => 'required|in:administrator,viewer',
+            'role'                  => 'required|in:administrator,staff,viewer',
         ]);
 
         User::create([
@@ -104,7 +108,7 @@ class UserManagementController extends Controller
             'name'     => 'required|string|max:255',
             'email'    => 'required|email|unique:users,email,' . $id,
             'password' => 'nullable|min:6|confirmed',
-            'role'     => 'required|in:administrator,viewer',
+            'role'     => 'required|in:administrator,staff,viewer',
         ]);
 
         $data = [
