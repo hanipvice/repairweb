@@ -226,26 +226,26 @@ Route::get('/product18', [Product18Controller::class,'index'])->name('product18'
 Route::get('/product19', [Product19Controller::class,'index'])->name('product19')->middleware('auth');
 Route::get('/product20', [Product20Controller::class,'index'])->name('product20')->middleware('auth');
 
-Route::post('product1list', [Product1Controller::class,'product1list'])->name('product1list')->middleware('auth');
-Route::post('product2list', [Product2Controller::class,'product2list'])->name('product2list')->middleware('auth');
-Route::post('product3list', [Product3Controller::class,'product3list'])->name('product3list')->middleware('auth');
-Route::post('product4list', [Product4Controller::class,'product4list'])->name('product4list')->middleware('auth');
-Route::post('product5list', [Product5Controller::class,'product5list'])->name('product5list')->middleware('auth');
-Route::post('product6list', [Product6Controller::class,'product6list'])->name('product6list')->middleware('auth');
-Route::post('product7list', [Product7Controller::class,'product7list'])->name('product7list')->middleware('auth');
-Route::post('product8list', [Product8Controller::class,'product8list'])->name('product8list')->middleware('auth');
-Route::post('product9list', [Product9Controller::class,'product9list'])->name('product9list')->middleware('auth');
-Route::post('product10list', [Product10Controller::class,'product10list'])->name('product10list')->middleware('auth');
-Route::post('product11list', [Product11Controller::class,'product11list'])->name('product11list')->middleware('auth');
-Route::post('product12list', [Product12Controller::class,'product12list'])->name('product12list')->middleware('auth');
-Route::post('product13list', [Product13Controller::class,'product13list'])->name('product13list')->middleware('auth');
-Route::post('product14list', [Product14Controller::class,'product14list'])->name('product14list')->middleware('auth');
-Route::post('product15list', [Product15Controller::class,'product15list'])->name('product15list')->middleware('auth');
-Route::post('product16list', [Product16Controller::class,'product16list'])->name('product16list')->middleware('auth');
-Route::post('product17list', [Product17Controller::class,'product17list'])->name('product17list')->middleware('auth');
-Route::post('product18list', [Product18Controller::class,'product18list'])->name('product18list')->middleware('auth');
-Route::post('product19list', [Product19Controller::class,'product19list'])->name('product19list')->middleware('auth');
-Route::post('product20list', [Product20Controller::class,'product20list'])->name('product20list')->middleware('auth');
+Route::post('product1list', [Product1Controller::class,'productlist'])->name('product1list')->middleware('auth');
+Route::post('product2list', [Product2Controller::class,'productlist'])->name('product2list')->middleware('auth');
+Route::post('product3list', [Product3Controller::class,'productlist'])->name('product3list')->middleware('auth');
+Route::post('product4list', [Product4Controller::class,'productlist'])->name('product4list')->middleware('auth');
+Route::post('product5list', [Product5Controller::class,'productlist'])->name('product5list')->middleware('auth');
+Route::post('product6list', [Product6Controller::class,'productlist'])->name('product6list')->middleware('auth');
+Route::post('product7list', [Product7Controller::class,'productlist'])->name('product7list')->middleware('auth');
+Route::post('product8list', [Product8Controller::class,'productlist'])->name('product8list')->middleware('auth');
+Route::post('product9list', [Product9Controller::class,'productlist'])->name('product9list')->middleware('auth');
+Route::post('product10list', [Product10Controller::class,'productlist'])->name('product10list')->middleware('auth');
+Route::post('product11list', [Product11Controller::class,'productlist'])->name('product11list')->middleware('auth');
+Route::post('product12list', [Product12Controller::class,'productlist'])->name('product12list')->middleware('auth');
+Route::post('product13list', [Product13Controller::class,'productlist'])->name('product13list')->middleware('auth');
+Route::post('product14list', [Product14Controller::class,'productlist'])->name('product14list')->middleware('auth');
+Route::post('product15list', [Product15Controller::class,'productlist'])->name('product15list')->middleware('auth');
+Route::post('product16list', [Product16Controller::class,'productlist'])->name('product16list')->middleware('auth');
+Route::post('product17list', [Product17Controller::class,'productlist'])->name('product17list')->middleware('auth');
+Route::post('product18list', [Product18Controller::class,'productlist'])->name('product18list')->middleware('auth');
+Route::post('product19list', [Product19Controller::class,'productlist'])->name('product19list')->middleware('auth');
+Route::post('product20list', [Product20Controller::class,'productlist'])->name('product20list')->middleware('auth');
 
 
 Route::get('/product1/create', [Product1Controller::class,'create'])->name('product1.create')->middleware(['auth', 'role:administrator,staff']);
