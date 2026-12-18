@@ -249,6 +249,9 @@ class ProductController extends Controller
         
             $data_arr = array(); 
             $sno = $start+1; 
+            $readOnly = \Illuminate\Support\Facades\Auth::check() && ! \Illuminate\Support\Facades\Auth::user()->canModifyData();
+            $actionDisabledClass = $readOnly ? 'disabled' : '';
+            $actionDisabledStyle = $readOnly ? 'pointer-events: none; opacity: 0.6;' : '';
 
             foreach($records as $record){
                 $id = $record->id;
@@ -271,7 +274,7 @@ class ProductController extends Controller
                     "warranty_exp_date" => $warranty_exp_date,
                     "pwstatus" => $pwstatus,
                     "Action" => '<td class="row">
-                                    <a class="btn btn-warning" href="'.route('product.edit', $id).'">
+                                    <a class="btn btn-warning '.$actionDisabledClass.'" style="'.$actionDisabledStyle.'" href="'.route('product.edit', $id).'">
                                         <i class="fas fa-edit"></i>
                                     </a>
                                 </td>'                 

@@ -34,9 +34,9 @@ class CheckbookController extends Controller
      */
     public function index()
     {
-        //$listCheckbook=CheckBook::orderby('id')->get();
+        $repairStatuses = RepairStatus::orderBy('id')->get();
 
-        return view('checkbook.index');
+        return view('checkbook.index', compact('repairStatuses'));
     }
 
     /**
@@ -340,316 +340,326 @@ class CheckbookController extends Controller
 
     public function checkbooklist(Request $request)
     {
-        //dd($request->all());
-        if ($request->ajax()) {
-            ## Read value
-            $draw = $request->get('draw');
-            $start = $request->get("start");
-            $rowperpage = $request->get("length"); // Rows display per page
+        if (! $request->ajax()) {
+            return response()->json(['message' => 'Invalid request'], 400);
+        }
 
-            $columnIndex_arr = $request->get('order');
-            $columnName_arr = $request->get('columns');
-            $order_arr = $request->get('order');
-            $search_arr = $request->get('search');
+        $draw = intval($request->get('draw', 1));
+        $start = max(0, intval($request->get('start', 0)));
+        $rowperpage = max(1, min(100, intval($request->get('length', 25))));
 
-            $columnIndex = $columnIndex_arr[0]['column']; // Column index
-            $columnName = $columnName_arr[$columnIndex]['data']; // Column name
-            $columnSortOrder = $order_arr[0]['dir']; // asc or desc
-            $searchValue = $search_arr['value']; // Search value
+        $orderArr = $request->get('order', []);
+        $columnNameArr = $request->get('columns', []);
+        $columnIndex = isset($orderArr[0]['column']) ? intval($orderArr[0]['column']) : 1;
+        $columnKey = $columnNameArr[$columnIndex]['data'] ?? 'id';
+        $columnSortOrder = strtolower($orderArr[0]['dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
 
-            $wostatus = WorkOrderStatus::all();
-            $wsstatus = WarrantyStatus::all();
-            $crstatus = RepairStatus::all();
+        $searchArr = $request->get('search', []);
+        $searchValue = trim((string) ($searchArr['value'] ?? ''));
 
-            // Total records             
-            $totalRecords = CheckBook::select('count(*) as allcount')->count(); 
-            $totalRecordswithFilter =  CheckBook::select('count(*) as allcount')
-                ->leftjoin('work_orders', 'check_books.checkbook_id', '=', 'work_orders.checkbook_id')
-                ->leftjoin('work_order_statuses', 'check_books.work_order_status_id', '=', 'work_order_statuses.id')
-                ->leftjoin('officers as offcb', 'check_books.received_by_id', '=', 'offcb.id')
-                ->leftjoin('officers as offsales', 'check_books.officer_id', '=', 'offsales.id')
-                ->leftjoin('repair_categories', 'check_books.repair_category_id', '=', 'repair_categories.id')
-                ->leftjoin('repair_statuses', 'check_books.repair_status_id', '=', 'repair_statuses.id')
-                ->leftjoin('payment_statuses', 'check_books.payment_status_id', '=', 'payment_statuses.id')
-                ->leftjoin('warranty_statuses as ws', 'check_books.warranty_status_id', '=', 'ws.id')
+        $wostatus = WorkOrderStatus::all();
+        $wsstatus = WarrantyStatus::all();
+        $crstatus = RepairStatus::all();
 
-                ->leftjoin('allproduct', 'check_books.allproduct_id', '=', 'allproduct.id')
-                /*
-                ->leftjoin('product', 'check_books.product_id', '=', 'product.id')
-                ->leftjoin('customer_names', 'product.customer_id', '=', 'customer_names.id')
-                ->leftjoin('models', 'product.model_id', '=', 'models.id')
-                ->leftjoin('brands', 'product.brand_id', '=', 'brands.id')
-                ->leftjoin('types', 'product.type_id', '=', 'types.id')
-                */
-                ->where('check_books.checkbook_id', 'like', '%'.$searchValue .'%')
-                ->orwhere('check_books.check_in_date', 'like', '%'.$searchValue .'%') 
-                ->orwhere('allproduct.MITRA', 'like', '%'.$searchValue .'%') 
-                ->orwhere('allproduct.Serial Number', 'like', '%'.$searchValue .'%') 
-                ->orwhere('offcb.staff_name', 'like', '%'.$searchValue .'%') 
-                ->orwhere('ws.status', 'like', '%'.$searchValue .'%')
-                
-                ->orwhere('check_books.battery_sn', 'like', '%'.$searchValue .'%') 
-                ->orwhere('check_books.adaptors', 'like', '%'.$searchValue .'%') 
-                ->orwhere('check_books.others', 'like', '%'.$searchValue .'%') 
-                ->orwhere('offsales.staff_name', 'like', '%'.$searchValue .'%') 
+        $totalRecords = CheckBook::count();
 
-                ->orwhere('check_books.pic_name', 'like', '%'.$searchValue .'%') 
-                ->orwhere('check_books.pic_no', 'like', '%'.$searchValue .'%') 
-                ->orwhere('check_books.problem_desc', 'like', '%'.$searchValue .'%') 
-                ->orwhere('check_books.action_plan', 'like', '%'.$searchValue .'%')
-                ->orwhere('check_books.arccountsplicer', 'like', '%'.$searchValue .'%')
-                ->orwhere('repair_categories.category', 'like', '%'.$searchValue .'%') 
-                ->orwhere('check_books.target_date_completion', 'like', '%'.$searchValue .'%') 
-                ->orwhere('check_books.date_departure', 'like', '%'.$searchValue .'%') 
-                ->orwhere('check_books.date_arrival', 'like', '%'.$searchValue .'%') 
-                ->orwhere('check_books.proggress_remark', 'like', '%'.$searchValue .'%') 
-                ->orwhere('check_books.actual_date_completion', 'like', '%'.$searchValue .'%') 
-                ->orwhere('check_books.check_out_date', 'like', '%'.$searchValue .'%')
-                ->orwhere('repair_statuses.status', 'like', '%'.$searchValue .'%') 
-                ->orwhere('payment_statuses.status', 'like', '%'.$searchValue .'%')
-                ->orwhere('work_order_statuses.status', 'like', '%'.$searchValue .'%')  
-                /*
-                ->orwhere('brands.brand_name', 'like', '%'.$searchValue .'%') 
-                ->orwhere('types.type_unit', 'like', '%'.$searchValue .'%') 
-                ->orwhere('models.model_name', 'like', '%'.$searchValue .'%') 
-                ->orwhere('product.unit_sn', 'like', '%'.$searchValue .'%') 
-                ->orwhere('product.warranty_exp_date', 'like', '%'.$searchValue .'%')                 
-                ->orwhere('customer_names.customer_name', 'like', '%'.$searchValue .'%')
-                */
-                ->count();
+        $query = $this->buildCheckbookListQuery($request, $searchValue);
+        $totalRecordswithFilter = (clone $query)->count();
 
-            $records  =  CheckBook::orderBy($columnName,$columnSortOrder)
-                ->leftjoin('work_orders', 'check_books.checkbook_id', '=', 'work_orders.checkbook_id')
-                ->leftjoin('work_order_statuses', 'check_books.work_order_status_id', '=', 'work_order_statuses.id')
-                ->leftjoin('officers as offcb', 'check_books.received_by_id', '=', 'offcb.id')
-                ->leftjoin('officers as offsales', 'check_books.officer_id', '=', 'offsales.id')
-                ->leftjoin('repair_categories', 'check_books.repair_category_id', '=', 'repair_categories.id')
-                ->leftjoin('repair_statuses', 'check_books.repair_status_id', '=', 'repair_statuses.id')
-                ->leftjoin('payment_statuses', 'check_books.payment_status_id', '=', 'payment_statuses.id')
-                ->leftjoin('warranty_statuses as ws', 'check_books.warranty_status_id', '=', 'ws.id')
+        $this->applyCheckbookSorting($query, $columnKey, $columnSortOrder);
 
-                ->leftjoin('allproduct', 'check_books.allproduct_id', '=', 'allproduct.id')
-                /*
-                ->leftjoin('product', 'check_books.product_id', '=', 'product.id')
-                ->leftjoin('customer_names', 'product.customer_id', '=', 'customer_names.id')
-                ->leftjoin('models', 'product.model_id', '=', 'models.id')
-                ->leftjoin('brands', 'product.brand_id', '=', 'brands.id')
-                ->leftjoin('types', 'product.type_id', '=', 'types.id')
-                */
-                ->where('check_books.checkbook_id', 'like', '%'.$searchValue .'%')
-                ->orwhere('check_books.check_in_date', 'like', '%'.$searchValue .'%') 
-                ->orwhere('allproduct.MITRA', 'like', '%'.$searchValue .'%') 
-                ->orwhere('allproduct.Serial Number', 'like', '%'.$searchValue .'%') 
-                ->orwhere('offcb.staff_name', 'like', '%'.$searchValue .'%') 
-                ->orwhere('ws.status', 'like', '%'.$searchValue .'%')
-                
+        $records = $query
+            ->select(
+                'check_books.checkbook_id as id',
+                'check_books.check_in_date',
+                'offcb.staff_name as pstaff_name',
+                'check_books.allproduct_id',
+                'check_books.type_id',
+                'check_books.battery_sn',
+                'check_books.adaptors',
+                'check_books.others',
+                'offsales.staff_name as cbstaff_name',
+                'check_books.pic_name',
+                'check_books.pic_no',
+                'check_books.problem_desc',
+                'check_books.action_plan',
+                'check_books.arccountsplicer',
+                'repair_categories.category',
+                'check_books.target_date_completion',
+                'check_books.date_departure',
+                'check_books.date_arrival',
+                'check_books.proggress_remark',
+                'check_books.actual_date_completion',
+                'check_books.check_out_date',
+                'check_books.work_order_approved_date',
+                'repair_statuses.id as idstatusr',
+                'repair_statuses.status as crstatus',
+                'repair_statuses.background_color as backcolor',
+                'repair_statuses.color as color',
+                'payment_statuses.status as payment_status',
+                'work_order_statuses.id as idstatus',
+                'work_order_statuses.status as wstatus',
+                'ws.id as idstatusws',
+                'ws.status as wsstatus',
+                'allproduct.MITRA as mitra',
+                'allproduct.Serial Number as serialnumber'
+            )
+            ->skip($start)
+            ->take($rowperpage)
+            ->get();
 
-                ->orwhere('check_books.battery_sn', 'like', '%'.$searchValue .'%') 
-                ->orwhere('check_books.adaptors', 'like', '%'.$searchValue .'%') 
-                ->orwhere('check_books.others', 'like', '%'.$searchValue .'%') 
-                ->orwhere('offsales.staff_name', 'like', '%'.$searchValue .'%') 
+        $data_arr = [];
+        $readOnly = \Illuminate\Support\Facades\Auth::check() && ! \Illuminate\Support\Facades\Auth::user()->canModifyData();
+        $dropdownClass = $readOnly ? '' : 'dropdown-toggle';
+        $dropdownAttr = $readOnly ? 'style="pointer-events: none;"' : 'data-toggle="dropdown" aria-expanded="false"';
+        $actionDisabledClass = $readOnly ? 'disabled' : '';
+        $actionDisabledStyle = $readOnly ? 'pointer-events: none; opacity: 0.6;' : '';
 
-                ->orwhere('check_books.pic_name', 'like', '%'.$searchValue .'%') 
-                ->orwhere('check_books.pic_no', 'like', '%'.$searchValue .'%') 
-                ->orwhere('check_books.problem_desc', 'like', '%'.$searchValue .'%') 
-                ->orwhere('check_books.action_plan', 'like', '%'.$searchValue .'%')
-                ->orwhere('check_books.arccountsplicer', 'like', '%'.$searchValue .'%')
-                ->orwhere('repair_categories.category', 'like', '%'.$searchValue .'%') 
-                ->orwhere('check_books.target_date_completion', 'like', '%'.$searchValue .'%') 
-                ->orwhere('check_books.date_departure', 'like', '%'.$searchValue .'%') 
-                ->orwhere('check_books.date_arrival', 'like', '%'.$searchValue .'%') 
-                ->orwhere('check_books.proggress_remark', 'like', '%'.$searchValue .'%') 
-                ->orwhere('check_books.actual_date_completion', 'like', '%'.$searchValue .'%') 
-                ->orwhere('check_books.check_out_date', 'like', '%'.$searchValue .'%')
-                ->orwhere('repair_statuses.status', 'like', '%'.$searchValue .'%') 
-                ->orwhere('payment_statuses.status', 'like', '%'.$searchValue .'%')
-                ->orwhere('work_order_statuses.status', 'like', '%'.$searchValue .'%') 
+        foreach ($records as $record) {
+            $id = $record->id;
 
-                /*
-                ->orwhere('brands.brand_name', 'like', '%'.$searchValue .'%') 
-                ->orwhere('types.type_unit', 'like', '%'.$searchValue .'%') 
-                ->orwhere('models.model_name', 'like', '%'.$searchValue .'%') 
-                ->orwhere('product.unit_sn', 'like', '%'.$searchValue .'%') 
-                ->orwhere('product.warranty_exp_date', 'like', '%'.$searchValue .'%')                 
-                ->orwhere('customer_names.customer_name', 'like', '%'.$searchValue .'%')
-                */
-                ->select( 'check_books.checkbook_id as id', 'check_books.check_in_date', 'offcb.staff_name as pstaff_name', 'check_books.allproduct_id', 'check_books.type_id', 
-                    //'brands.brand_name', 'types.type_unit', 'models.model_name as model', 'product.unit_sn', 'product.warranty_exp_date',  'customer_names.customer_name',
-                    'check_books.battery_sn', 'check_books.adaptors', 'check_books.others', 'offsales.staff_name as cbstaff_name',
-                    'check_books.pic_name', 'check_books.pic_no', 'check_books.problem_desc', 'check_books.action_plan','check_books.arccountsplicer',
-                    'repair_categories.category', 'check_books.target_date_completion', 'check_books.date_departure', 'check_books.date_arrival', 
-                    'check_books.proggress_remark', 'check_books.actual_date_completion', 'check_books.check_out_date','check_books.work_order_approved_date',
-                    'repair_statuses.id as idstatusr', 'repair_statuses.status as crstatus', 'repair_statuses.background_color as backcolor', 'repair_statuses.color as color',
-                    'payment_statuses.status as payment_status', 
-                    'work_order_statuses.id as idstatus', 'work_order_statuses.status as wstatus',
-                    'ws.id as idstatusws', 'ws.status as wsstatus', 'allproduct.MITRA as mitra', 'allproduct.Serial Number as serialnumber')   
-                ->skip($start) 
-                ->take($rowperpage)  
-                ->get();
+            $repairstatuslist = '';
+            foreach ($crstatus as $status) {
+                $repairstatuslist .= '<a style="background-color:' . $status->background_color . '; color: ' . $status->color . ';" class="repairstatusclicked dropdown-item" data-backcolor="' . $status->background_color . '" data-color="' . $status->color . '" data-idcheckbook="' . $id . '" data-idstatus="' . $status->id . '" href="#">' . $status->status . '</a>';
+            }
 
-            $data_arr = array(); 
-            $sno = $start+1; 
-            
-            $isViewer = \Illuminate\Support\Facades\Auth::check() && \Illuminate\Support\Facades\Auth::user()->isViewer();
-            $dropdownClass = $isViewer ? '' : 'dropdown-toggle';
-            $dropdownAttr = $isViewer ? 'style="pointer-events: none;"' : 'data-toggle="dropdown" aria-expanded="false"';
-            $actionDisabledClass = $isViewer ? 'disabled' : '';
-            $actionDisabledStyle = $isViewer ? 'pointer-events: none; opacity: 0.6;' : '';
+            $wostatuslist = '';
+            foreach ($wostatus as $status) {
+                $wostatuslist .= '<a class="wostatusclicked dropdown-item" data-idcheckbook="' . $id . '" data-idstatus="' . $status->id . '" href="#">' . $status->status . '</a>';
+            }
 
-            foreach($records as $record){
-                $id = $record->id;
-                $check_in_date = $record->check_in_date;
-                $mitra = $record->mitra;
-                $pstaff_name = $record->pstaff_name;
-                $allproduct_id = $record->allproduct_id;
-                $type_id = $record->type_id;
-                $serialnumber = $record->serialnumber;
+            $wsstatuslist = '';
+            foreach ($wsstatus as $status) {
+                $wsstatuslist .= '<a class="wsstatusclicked dropdown-item" data-idcheckbook="' . $id . '" data-idstatus="' . $status->id . '" href="#">' . $status->status . '</a>';
+            }
 
-                //$brand_name = $record->brand_name;
-                //$type_unit = $record->type_unit;
-                //$model = $record->model;
-                //$unit_sn = $record->unit_sn;
-                //$warranty_exp_date = $record->warranty_exp_date;
-                //$pwstatus = $record->pwstatus;
-                //$customer_name = $record->customer_name;
-               
-                //$battery_sn = $record->battery_sn;
-                //$adaptors = $record->adaptors;
-                $others = $record->others;
-                $cbstaff_name = $record->cbstaff_name;
-                $pic_name = $record->pic_name;
-                $pic_no = $record->pic_no;
-                $problem_desc = $record->problem_desc;
-                $action_plan = $record->action_plan;
-                $arccountsplicer = $record->arccountsplicer;
-                $category = $record->category;
-                $target_date_completion = $record->target_date_completion;
-                $date_departure = $record->date_departure;
-                $date_arrival = $record->date_arrival;
-                $proggress_remark = $record->proggress_remark;
-                $actual_date_completion = $record->actual_date_completion;
-                $check_out_date = $record->check_out_date;
-                $work_order_approved_date = $record->work_order_approved_date;
-                $payment_status = $record->payment_status;
-                
-                $repairstatuslist = "";
-                foreach ($crstatus as $status)
-                {
-                    $repairstatuslist = $repairstatuslist.'<a style="background-color:'.$status->background_color.'; color: '.$status->color.';" class="repairstatusclicked dropdown-item" data-backcolor="'.$status->background_color.'" data-color="'.$status->color.'" data-idcheckbook="'.$id.'" data-idstatus="'.$status->id .'" href="#">'. $status->status .'</a>';
-                }
-
-                $wostatuslist = "";
-                foreach ($wostatus as $status)
-                {
-                    $wostatuslist = $wostatuslist.'<a class="wostatusclicked dropdown-item" data-idcheckbook="'.$id.'" data-idstatus="'.$status->id .'" href="#">'. $status->status .'</a>';
-                }
-
-                $wsstatuslist = "";
-                foreach ($wsstatus as $status)
-                {
-                    $wsstatuslist = $wsstatuslist.'<a class="wsstatusclicked dropdown-item" data-idcheckbook="'.$id.'" data-idstatus="'.$status->id .'" href="#">'. $status->status .'</a>';
-                }
-
-                $data_arr[] = array( 
-                    
-                    "id" => $id,
-                    "check_in_date" => $check_in_date,
-                    "mitra" => $mitra,
-                    "pstaff_name" => $pstaff_name,
-                    "allproduct_id" => $allproduct_id,
-                    "type_id" => $type_id,
-                    "serialnumber" => $serialnumber,
-
-                    //"brand_name" => $brand_name,
-                    //"type_unit" => $type_unit,
-                    //"model" => $model,
-                    //"unit_sn" => $unit_sn,
-                    //"warranty_exp_date" => $warranty_exp_date,
-                    //"pwstatus" => $pwstatus,
-                    //"customer_name" => $customer_name,
-                    
-                    //"battery_sn" => $battery_sn,
-                    //"adaptors" => $adaptors,
-                    "others" => $others,
-                    "cbstaff_name" => $cbstaff_name,
-                    "pic_name" => $pic_name,
-                    "pic_no" => $pic_no,
-                    "problem_desc" => $problem_desc,
-                    "action_plan" => $action_plan,
-                    "arccountsplicer" => $arccountsplicer,
-                    "category" => $category,
-                    "target_date_completion" => $target_date_completion,
-                    "date_departure" => $date_departure,
-                    "date_arrival" => $date_arrival,
-                    "proggress_remark" => $proggress_remark,
-                    "actual_date_completion" => $actual_date_completion,
-                    "check_out_date" => $check_out_date,
-                    "work_order_approved_date" => $work_order_approved_date,
-                    "Repairstatus" => '<td class="yahoo">
-                                    <div id="repairstatusdropdown" class="dropdown">
-                                        <a href="" style="background-color:'.$record->backcolor.';
-                                        border: 1px solid #ccc;
-                                        color: '.$record->color.'; padding: 0.575rem 0.75rem;
-                                        line-height: 1.5;" class="valuerepairstatusdropdown'.$id.' btn btn-white btn-sm btn-rounded '.$dropdownClass.'" data-idstatus="'.$record->idstatusr.'" '.$dropdownAttr.'>'.$record->crstatus.'</a>
-                                        <div class="dropdown-menu">'.$repairstatuslist.'
-                                        </div>
-                                    </div>
-                                </td>',                     
-                    "payment_status" => $payment_status,
-                    "WOStatus" => '<td style="width:100%;">
-                                    <div id="wostatusdropdown" class="dropdown">
-                                        <a href="" style="background-color: '.$record->backcolor.';
-                                        border: 1px solid #ccc;
-                                        color: '.$record->color.'; padding: 0.575rem 0.75rem;
-                                        line-height: 1.5;" class="valuewostatusdropdown'.$id.' btn btn-white btn-sm btn-rounded '.$dropdownClass.'" data-idstatus="'.$record->idstatus.'" '.$dropdownAttr.'>'.$record->wstatus.'</a>
-                                        <div class="dropdown-menu">'.$wostatuslist.'
-                                        </div>
-                                    </div>
-                                </td>',                                                               
-                    "Action" => '<td class="row">'.
-                                    '<a class="deleteclicked btn btn-danger '.$actionDisabledClass.'" style="'.$actionDisabledStyle.'" href="#"  onclick="conformdelete('.$id.')"><i class="fas fa-trash-alt"></i></a>'.
-                                    '<form id="formdelete'.$id.'" action="'.route('checkbook.destroy', $id).'" method="POST"
-                                        class="mr-2">
-                                        <input type="hidden" name="_token" value="'.csrf_token().
-                                        '"><input type="hidden" name="_method" value="DELETE">'.   
-                                    '</form>                    
-                                    <a class="btn btn-warning mr-1 '.$actionDisabledClass.'" style="display: initial !important; '.$actionDisabledStyle.'" href="'.route('checkbook.edit', $id).'">
-                                        <i class="fas fa-edit"></i>
-                                    </a>
-                                </td>',
-                    "WSStatus" => '<td>
-                                <div id="wsstatusdropdown" class="dropdown">
-                                    <a href="" style="background-color: #fff;
+            $data_arr[] = [
+                'id' => $id,
+                'check_in_date' => $record->check_in_date,
+                'mitra' => $record->mitra,
+                'pstaff_name' => $record->pstaff_name,
+                'allproduct_id' => $record->allproduct_id,
+                'type_id' => $record->type_id,
+                'serialnumber' => $record->serialnumber,
+                'others' => $record->others,
+                'cbstaff_name' => $record->cbstaff_name,
+                'pic_name' => $record->pic_name,
+                'pic_no' => $record->pic_no,
+                'problem_desc' => $record->problem_desc,
+                'action_plan' => $record->action_plan,
+                'arccountsplicer' => $record->arccountsplicer,
+                'category' => $record->category,
+                'target_date_completion' => $record->target_date_completion,
+                'date_departure' => $record->date_departure,
+                'date_arrival' => $record->date_arrival,
+                'proggress_remark' => $record->proggress_remark,
+                'actual_date_completion' => $record->actual_date_completion,
+                'check_out_date' => $record->check_out_date,
+                'work_order_approved_date' => $record->work_order_approved_date,
+                'Repairstatus' => '<td class="yahoo">
+                                <div id="repairstatusdropdown" class="dropdown">
+                                    <a href="" style="background-color:' . $record->backcolor . ';
                                     border: 1px solid #ccc;
-                                    color: #333; padding: 0.575rem 0.75rem;
-                                    line-height: 1.5;" class="valuewsstatusdropdown'.$id.' btn btn-white btn-sm btn-rounded '.$dropdownClass.'" data-idstatus="'.$record->idstatusws.'" '.$dropdownAttr.'>'.$record->wsstatus.'</a>
-                                    <div class="dropdown-menu">'.$wsstatuslist.'
+                                    color: ' . $record->color . '; padding: 0.575rem 0.75rem;
+                                    line-height: 1.5;" class="valuerepairstatusdropdown' . $id . ' btn btn-white btn-sm btn-rounded ' . $dropdownClass . '" data-idstatus="' . $record->idstatusr . '" ' . $dropdownAttr . '>' . $record->crstatus . '</a>
+                                    <div class="dropdown-menu">' . $repairstatuslist . '
                                     </div>
                                 </div>
-                            </td>', 
-                    "Export" => '<td>
-                                    <div class="btn-group">
-                                        <a target="_blank" href="'.route('pdf.receipt', $id).'" class=" btn btn-info fas fa-file-pdf">
-                                             &nbspReceipt  
-                                        </a>
+                            </td>',
+                'payment_status' => $record->payment_status,
+                'WOStatus' => '<td style="width:100%;">
+                                <div id="wostatusdropdown" class="dropdown">
+                                    <a href="" style="background-color: ' . $record->backcolor . ';
+                                    border: 1px solid #ccc;
+                                    color: ' . $record->color . '; padding: 0.575rem 0.75rem;
+                                    line-height: 1.5;" class="valuewostatusdropdown' . $id . ' btn btn-white btn-sm btn-rounded ' . $dropdownClass . '" data-idstatus="' . $record->idstatus . '" ' . $dropdownAttr . '>' . $record->wstatus . '</a>
+                                    <div class="dropdown-menu">' . $wostatuslist . '
                                     </div>
-                                </td>'                  
-                );     
-                
-                $sno++;
-            }             
+                                </div>
+                            </td>',
+                'Action' => '<td class="row">
+                                <a class="deleteclicked btn btn-danger ' . $actionDisabledClass . '" style="' . $actionDisabledStyle . '" href="#" ' . ($readOnly ? '' : 'onclick="conformdelete(' . $id . ')"') . '><i class="fas fa-trash-alt"></i></a>
+                                <form id="formdelete' . $id . '" action="' . route('checkbook.destroy', $id) . '" method="POST"
+                                    class="mr-2">
+                                    <input type="hidden" name="_token" value="' . csrf_token() . '"><input type="hidden" name="_method" value="DELETE">
+                                </form>
+                                <a class="btn btn-warning mr-1 ' . $actionDisabledClass . '" style="display: initial !important; ' . $actionDisabledStyle . '" href="' . route('checkbook.edit', $id) . '">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                            </td>',
+                'WSStatus' => '<td>
+                            <div id="wsstatusdropdown" class="dropdown">
+                                <a href="" style="background-color: #fff;
+                                border: 1px solid #ccc;
+                                color: #333; padding: 0.575rem 0.75rem;
+                                line-height: 1.5;" class="valuewsstatusdropdown' . $id . ' btn btn-white btn-sm btn-rounded ' . $dropdownClass . '" data-idstatus="' . $record->idstatusws . '" ' . $dropdownAttr . '>' . $record->wsstatus . '</a>
+                                <div class="dropdown-menu">' . $wsstatuslist . '
+                                </div>
+                            </div>
+                        </td>',
+                'Export' => '<td>
+                                <div class="btn-group">
+                                    <a target="_blank" href="' . route('pdf.receipt', $id) . '" class=" btn btn-info fas fa-file-pdf">
+                                         &nbspReceipt
+                                    </a>
+                                </div>
+                            </td>',
+            ];
+        }
 
-            $response = array( 
-                "start" => intval($start), 
-                "draw" => intval($draw), 
-                "iTotalRecords" => $totalRecords, 
-                "iTotalDisplayRecords" => $totalRecordswithFilter, 
-                "aaData" => $data_arr 
-            );  
+        return response()->json([
+            'start' => $start,
+            'draw' => $draw,
+            'iTotalRecords' => $totalRecords,
+            'iTotalDisplayRecords' => $totalRecordswithFilter,
+            'aaData' => $data_arr,
+        ]);
+    }
 
-            return json_encode($response);
-        }     
-    }   
+    /**
+     * Build the base CheckBook query with grouped global search and column filters.
+     */
+    private function buildCheckbookListQuery(Request $request, string $searchValue)
+    {
+        $query = CheckBook::query()
+            ->leftJoin('work_orders', 'check_books.checkbook_id', '=', 'work_orders.checkbook_id')
+            ->leftJoin('work_order_statuses', 'check_books.work_order_status_id', '=', 'work_order_statuses.id')
+            ->leftJoin('officers as offcb', 'check_books.received_by_id', '=', 'offcb.id')
+            ->leftJoin('officers as offsales', 'check_books.officer_id', '=', 'offsales.id')
+            ->leftJoin('repair_categories', 'check_books.repair_category_id', '=', 'repair_categories.id')
+            ->leftJoin('repair_statuses', 'check_books.repair_status_id', '=', 'repair_statuses.id')
+            ->leftJoin('payment_statuses', 'check_books.payment_status_id', '=', 'payment_statuses.id')
+            ->leftJoin('warranty_statuses as ws', 'check_books.warranty_status_id', '=', 'ws.id')
+            ->leftJoin('allproduct', 'check_books.allproduct_id', '=', 'allproduct.id');
+
+        if ($searchValue !== '') {
+            $like = '%' . mb_strtolower($searchValue, 'UTF-8') . '%';
+            $searchableColumns = [
+                'CAST(check_books.checkbook_id AS CHAR)',
+                'check_books.check_in_date',
+                'allproduct.MITRA',
+                'allproduct.`Serial Number`',
+                'offcb.staff_name',
+                'ws.status',
+                'check_books.battery_sn',
+                'check_books.adaptors',
+                'check_books.others',
+                'offsales.staff_name',
+                'check_books.pic_name',
+                'check_books.pic_no',
+                'check_books.problem_desc',
+                'check_books.action_plan',
+                'check_books.arccountsplicer',
+                'repair_categories.category',
+                'check_books.target_date_completion',
+                'check_books.date_departure',
+                'check_books.date_arrival',
+                'check_books.proggress_remark',
+                'check_books.actual_date_completion',
+                'check_books.check_out_date',
+                'check_books.work_order_approved_date',
+                'repair_statuses.status',
+                'payment_statuses.status',
+                'work_order_statuses.status',
+            ];
+
+            $query->where(function ($q) use ($searchableColumns, $like) {
+                foreach ($searchableColumns as $idx => $col) {
+                    $method = $idx === 0 ? 'whereRaw' : 'orWhereRaw';
+                    $q->{$method}("LOWER(COALESCE({$col}, '')) LIKE ?", [$like]);
+                }
+            });
+        }
+
+        // Column A: Repair Status multi-select
+        $repairStatusIds = array_values(array_filter(
+            array_map('intval', (array) $request->input('repair_status_ids', [])),
+            function ($v) {
+                return $v > 0;
+            }
+        ));
+        if (! empty($repairStatusIds)) {
+            $query->whereIn('check_books.repair_status_id', $repairStatusIds);
+        }
+
+        // Column B: Check In Date range (supports 'dd-MMM-YYYY' and 'YYYY-MM-DD')
+        $dateExpr = "COALESCE(STR_TO_DATE(check_books.check_in_date, '%d-%b-%Y'), STR_TO_DATE(check_books.check_in_date, '%Y-%m-%d'))";
+        $checkInFrom = trim((string) $request->input('check_in_from', ''));
+        $checkInTo = trim((string) $request->input('check_in_to', ''));
+        if ($checkInFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $checkInFrom)) {
+            $query->whereRaw("{$dateExpr} >= ?", [$checkInFrom]);
+        }
+        if ($checkInTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $checkInTo)) {
+            $query->whereRaw("{$dateExpr} <= ?", [$checkInTo]);
+        }
+
+        // Column C: Arc Count Splicer numeric min/max range
+        $arcMin = trim((string) $request->input('arc_min', ''));
+        $arcMax = trim((string) $request->input('arc_max', ''));
+        if ($arcMin !== '' && is_numeric($arcMin)) {
+            $query->whereRaw("check_books.arccountsplicer REGEXP '^[0-9]+(\\.[0-9]+)?$' AND CAST(check_books.arccountsplicer AS DECIMAL(15,2)) >= ?", [(float) $arcMin]);
+        }
+        if ($arcMax !== '' && is_numeric($arcMax)) {
+            $query->whereRaw("check_books.arccountsplicer REGEXP '^[0-9]+(\\.[0-9]+)?$' AND CAST(check_books.arccountsplicer AS DECIMAL(15,2)) <= ?", [(float) $arcMax]);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Apply whitelisted column sorting with deterministic CBID tie-breaker.
+     */
+    private function applyCheckbookSorting($query, string $columnKey, string $direction): void
+    {
+        $dateSortExpr = function ($col) {
+            return "COALESCE(STR_TO_DATE({$col}, '%d-%b-%Y'), STR_TO_DATE({$col}, '%Y-%m-%d'))";
+        };
+
+        $sortableMap = [
+            'id' => 'check_books.checkbook_id',
+            'mitra' => 'allproduct.MITRA',
+            'serialnumber' => 'allproduct.`Serial Number`',
+            'pstaff_name' => 'offcb.staff_name',
+            'wsstatus' => 'ws.status',
+            'others' => 'check_books.others',
+            'cbstaff_name' => 'offsales.staff_name',
+            'pic_name' => 'check_books.pic_name',
+            'pic_no' => 'check_books.pic_no',
+            'problem_desc' => 'check_books.problem_desc',
+            'action_plan' => 'check_books.action_plan',
+            'category' => 'repair_categories.category',
+            'proggress_remark' => 'check_books.proggress_remark',
+            'crstatus' => 'repair_statuses.status',
+            'payment_status' => 'payment_statuses.status',
+            'wstatus' => 'work_order_statuses.status',
+        ];
+
+        $dateColumns = [
+            'check_in_date' => 'check_books.check_in_date',
+            'target_date_completion' => 'check_books.target_date_completion',
+            'date_departure' => 'check_books.date_departure',
+            'date_arrival' => 'check_books.date_arrival',
+            'actual_date_completion' => 'check_books.actual_date_completion',
+            'check_out_date' => 'check_books.check_out_date',
+            'work_order_approved_date' => 'check_books.work_order_approved_date',
+        ];
+
+        if ($columnKey === 'arccountsplicer') {
+            $query->orderByRaw("CASE WHEN check_books.arccountsplicer REGEXP '^[0-9]+(\\.[0-9]+)?$' THEN CAST(check_books.arccountsplicer AS DECIMAL(15,2)) ELSE NULL END {$direction}");
+        } elseif (isset($dateColumns[$columnKey])) {
+            $expr = $dateSortExpr($dateColumns[$columnKey]);
+            $query->orderByRaw("{$expr} {$direction}");
+        } elseif (isset($sortableMap[$columnKey])) {
+            $query->orderBy($sortableMap[$columnKey], $direction);
+        } else {
+            $query->orderBy('check_books.checkbook_id', $direction);
+        }
+
+        // Deterministic tie-breaker
+        if ($columnKey !== 'id') {
+            $query->orderBy('check_books.checkbook_id', 'desc');
+        }
+    }
 
     public function updatecheckbookwostatus(Request $request)
     {        

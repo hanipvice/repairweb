@@ -43,15 +43,16 @@
                             <td>{{ $sendunnamaitem->created_at }}</td>
                             <td>{{ $sendunnamaitem->updated_at }}</td>
                             <td class="row">
+                                @php($readOnly = Auth::check() && !Auth::user()->canModifyData())
                                 <form action="{{ route('sendunnamaitem.destroy', $sendunnamaitem->id) }}" method="POST"
                                     class="mr-2">
                                     @csrf
                                     @method('delete')
-                                    <button type="submit" class="btn btn-danger">
+                                    <button type="submit" class="btn btn-danger {{ $readOnly ? 'disabled' : '' }}" @if($readOnly) disabled style="pointer-events: none; opacity: 0.6;" @endif>
                                         <i class="fas fa-trash-alt "></i>
                                     </button>
                                 </form>
-                                <a class="btn btn-warning" href="{{ route('sendunnamaitem.edit', $sendunnamaitem->id) }}">
+                                <a class="btn btn-warning {{ $readOnly ? 'disabled' : '' }}" @if($readOnly) style="pointer-events: none; opacity: 0.6;" @endif href="{{ route('sendunnamaitem.edit', $sendunnamaitem->id) }}">
                                     <i class="fas fa-edit"></i>
                                 </a>
                             </td>

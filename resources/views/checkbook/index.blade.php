@@ -8,129 +8,270 @@
 
 @section('content')
 <div class="card">
-    {{--
-    <div class="card-header" style="">
-        <h3 class="card-title">Checkbook Table</h3>
-
-    </div>
-    --}}
-    <!-- /.card-header -->
-    <div id="user_body" class="card-body table-responsive1 p-01">
-        <div class="table-toolbar" style="margin-bottom: 1rem;">
-            @if (Auth::check() && Auth::user()->canModifyData())
-            <div class="btn-group">
-                <a href="{{ route('checkbook.create') }}" id="editable_table_new" class=" btn btn-default">
-                    Add Data &nbsp <i class="fa fa-plus"></i>
+    <div id="user_body" class="card-body">
+        {{-- Top Action Toolbar --}}
+        <div class="cb-toolbar">
+            <div class="cb-toolbar-actions">
+                @if (Auth::check() && Auth::user()->canModifyData())
+                <a href="{{ route('checkbook.create') }}" id="editable_table_new" class="btn btn-primary btn-sm">
+                    <i class="fa fa-plus mr-1" aria-hidden="true"></i> Add Data
+                </a>
+                @endif
+                <a href="{{ route('checkbook.export') }}" id="cb-export-btn" class="btn btn-outline-secondary btn-sm">
+                    <i class="fa fa-save mr-1" aria-hidden="true"></i> Export
                 </a>
             </div>
-            @endif
-            <div class="btn-group float-right">
-                <a href="{{ route('checkbook.export') }}" id="editable_table_new" class=" btn btn-default">
-                    Export &nbsp <i class="fa fa-save"></i>
-                </a>
-
-                {{--
-                &nbsp;&nbsp;
-                <a class="btn btn-default" href="#" data-toggle="dropdown">
-                    Columns
-                    <i class="fa fa-angle-down"></i>
-                </a>
-                <div style="width: 100px; height: 200px; overflow-y: scroll;" id="editable_table_column_toggler"
-                    class="dropdown-menu dropdown-checkboxes dropdown_checkbox_margin_left float-right">
-                    <label><input type="checkbox" checked data-column="0">CBID</label>
-                    <label><input type="checkbox" checked data-column="1">Check In Date</label>
-                    <label><input type="checkbox" checked data-column="2">Received By</label>
-                    <label><input type="checkbox" checked data-column="3">Brand</label>
-                    <label><input type="checkbox" checked data-column="4">Type</label>
-                    <label><input type="checkbox" checked data-column="5">Model</label>
-                    <label><input type="checkbox" checked data-column="6">Unit SN</label>
-                    <label><input type="checkbox" checked data-column="7">Warranty Expired Date</label>
-                    <label><input type="checkbox" checked data-column="8">Warranty Status</label>
-                    <label><input type="checkbox" checked data-column="9">Battery SN</label>
-                    <label><input type="checkbox" checked data-column="10">Adaptor</label>
-                    <label><input type="checkbox" checked data-column="11">Others</label>
-                    <label><input type="checkbox" checked data-column="12">Sales ACC</label>
-                    <label><input type="checkbox" checked data-column="13">Customer Name</label>
-                    <label><input type="checkbox" checked data-column="14">PIC Name</label>
-                    <label><input type="checkbox" checked data-column="15">PIC Mobile No</label>
-                    <label><input type="checkbox" checked data-column="16">Problem Description</label>
-                    <label><input type="checkbox" checked data-column="17">Action Plan</label>
-                    <label><input type="checkbox" checked data-column="18">Repair Category</label>
-                    <label><input type="checkbox" checked data-column="19">Target Date of Completion</label>
-                    <label><input type="checkbox" checked data-column="20">Date of Departure to Principal</label>
-                    <label><input type="checkbox" checked data-column="21">Date of Arrival from Principal</label>
-                    <label><input type="checkbox" checked data-column="22">Progress Remark</label>
-                    <label><input type="checkbox" checked data-column="23">Actual Date of Completion</label>
-                    <label><input type="checkbox" checked data-column="24">Check Out Date</label>
-                    <label><input type="checkbox" checked data-column="25">Repair Status</label>
-                    <label><input type="checkbox" checked data-column="26">Payment Status</label>
-                    <label><input type="checkbox" checked data-column="27">WO Status</label>
-                    <label><input type="checkbox" checked data-column="28">Action</label>
-                    <label><input type="checkbox" checked data-column="29">Export PDF</label>
-                </div>
-                --}}
-            </div>
-            <div class="btn-group show-hide  float-right">
-
+            <div id="cb-result-count" class="cb-result-count text-muted small" aria-live="polite">
+                Loading records...
             </div>
         </div>
 
-        <table class="table text-nowrap table-striped table-bordered table-hover dataTable no-footer"
-            id="editable_table" role="grid">
-            <thead>
-                <tr role="row">
-                    <th style="position:relative; z-index:10; left:0px; position: sticky; background-color:  white;">
-                    </th>
-                    <th style="position:relative; z-index:10; left:40.5px; position: sticky; background-color:  white;">
-                        CBID</th>
-                    <th>Check In Date</th>
-                    <th>Mitra</th>
-                    <th>Serial Number</th>
-                    <th>Received By</th>
-                    <th>Warranty Status</th>
-                    {{--
-                    <th>Additional Battery SN</th>
-                    <th>Additional Adaptor</th>
-                    --}}
-                    <th>Others</th>
-                    <th>Sales ACC</th>
-                    <th>PIC Name</th>
-                    <th>PIC Mobile No</th>
-                    <th>Problem Description</th>
-                    <th>Action Plan</th>
-                    <th>Arc Count Splicer</th>
-                    <th>Repair Category</th>
-                    <th>Target Date of Completion</th>
-                    <th>Date of Departure to Principal</th>
-                    <th>Date of Arrival from Principal</th>
-                    <th>Progress Remark</th>
-                    <th>Actual Date of Completion</th>
-                    <th>Check Out Date</th>
-                    <th>WO Approved Date</th>
-                    <th>Repair Status</th>
-                    <th>Payment Status</th>
-                    <th style="text:no-wrap;">WO Status</th>
-                    <th>Action</th>
-                    <th>Repair Service</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td align="center" colspan="16" class="dataTables_empty">Loading data from server</td>
-                </tr>
+        {{-- Single Global Search & Column Filters --}}
+        <section class="cb-filter-panel" aria-label="Search and filter checkbook records">
+            <div class="cb-search-row">
+                <label for="cb-global-search" class="cb-sr-only">Search all checkbook columns</label>
+                <div class="cb-search-input-wrap">
+                    <i class="fas fa-search cb-search-icon" aria-hidden="true"></i>
+                    <input
+                        type="search"
+                        id="cb-global-search"
+                        class="form-control cb-search-input"
+                        placeholder="Search CBID, Mitra, Serial Number, PIC, Problem, Status, Date..."
+                        autocomplete="off"
+                    >
+                    <button
+                        type="button"
+                        id="cb-clear-search"
+                        class="cb-clear-btn"
+                        aria-label="Clear search"
+                        hidden
+                    >
+                        <i class="fas fa-times" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
 
-            </tbody>
-        </table>
+            <div class="cb-filters-grid">
+                {{-- Column A: Repair Status Multi-Select --}}
+                <div class="cb-filter-group">
+                    <label for="cb-filter-repair-status" class="cb-filter-label">Repair Status</label>
+                    <select
+                        id="cb-filter-repair-status"
+                        class="form-control cb-multi-select"
+                        multiple="multiple"
+                        data-placeholder="All Repair Statuses"
+                    >
+                        @foreach($repairStatuses as $status)
+                            <option value="{{ $status->id }}">{{ $status->status }}</option>
+                        @endforeach
+                    </select>
+                </div>
 
+                {{-- Column B: Check In Date Range --}}
+                <div class="cb-filter-group">
+                    <span class="cb-filter-label">Check In Date Range</span>
+                    <div class="cb-range-inputs">
+                        <label for="cb-date-from" class="cb-sr-only">Check In Date From</label>
+                        <input type="date" id="cb-date-from" class="form-control form-control-sm" title="From date">
+                        <span class="cb-range-sep" aria-hidden="true">–</span>
+                        <label for="cb-date-to" class="cb-sr-only">Check In Date To</label>
+                        <input type="date" id="cb-date-to" class="form-control form-control-sm" title="To date">
+                    </div>
+                </div>
+
+                {{-- Column C: Arc Count Splicer Numeric Min/Max --}}
+                <div class="cb-filter-group">
+                    <span class="cb-filter-label">Arc Count Splicer (Min / Max)</span>
+                    <div class="cb-range-inputs">
+                        <label for="cb-arc-min" class="cb-sr-only">Arc Count Splicer Minimum</label>
+                        <input type="number" id="cb-arc-min" class="form-control form-control-sm" min="0" step="1" placeholder="Min">
+                        <span class="cb-range-sep" aria-hidden="true">–</span>
+                        <label for="cb-arc-max" class="cb-sr-only">Arc Count Splicer Maximum</label>
+                        <input type="number" id="cb-arc-max" class="form-control form-control-sm" min="0" step="1" placeholder="Max">
+                    </div>
+                </div>
+            </div>
+
+            {{-- Active Filter Chips & Clear All --}}
+            <div id="cb-active-filters" class="cb-active-filters" hidden>
+                <div id="cb-filter-chips" class="cb-filter-chips"></div>
+                <button type="button" id="cb-reset-filters" class="btn btn-link btn-sm text-danger p-0 ml-auto">
+                    <i class="fas fa-undo mr-1" aria-hidden="true"></i> Reset filters
+                </button>
+            </div>
+        </section>
+
+        {{-- Screen-reader live status announcement for sorting & filtering --}}
+        <div id="cb-live-status" class="cb-sr-only" role="status" aria-live="polite"></div>
+
+        {{-- Loading Skeleton Overlay --}}
+        <div id="cb-loading-skeleton" class="cb-skeleton-wrap" aria-hidden="true">
+            @for ($i = 0; $i < 6; $i++)
+                <div class="cb-skeleton-row">
+                    <span class="cb-skel cb-skel-xs"></span>
+                    <span class="cb-skel cb-skel-sm"></span>
+                    <span class="cb-skel cb-skel-md"></span>
+                    <span class="cb-skel cb-skel-lg"></span>
+                    <span class="cb-skel cb-skel-md"></span>
+                    <span class="cb-skel cb-skel-sm"></span>
+                </div>
+            @endfor
+        </div>
+
+        {{-- Empty State --}}
+        <div id="cb-empty-state" class="cb-empty-state" hidden>
+            <div class="cb-empty-icon" aria-hidden="true">
+                <i class="fas fa-inbox"></i>
+            </div>
+            <h2 class="h5 mb-1">No matching checkbook records</h2>
+            <p class="text-muted small mb-3">Try adjusting your search query or clearing active column filters.</p>
+            <button type="button" id="cb-empty-reset-btn" class="btn btn-primary btn-sm">
+                <i class="fas fa-undo mr-1" aria-hidden="true"></i> Reset filters
+            </button>
+        </div>
+
+        {{-- Responsive Table Region --}}
+        <div id="cb-table-region" class="cb-table-wrapper" tabindex="0" role="region" aria-labelledby="checkbook-table-caption">
+            <table class="table text-nowrap table-striped table-bordered table-hover dataTable no-footer cb-table"
+                id="editable_table">
+                <caption id="checkbook-table-caption" class="cb-sr-only">Checkbook repair records table</caption>
+                <thead>
+                    <tr>
+                        <th scope="col" class="cb-sticky-1" data-type="control" data-priority="1">
+                            <span class="cb-sr-only">Details</span>
+                        </th>
+                        <th scope="col" class="cb-sticky-2" data-type="number" data-priority="1" aria-sort="descending">
+                            <button type="button" class="cb-sort-btn" data-col-index="1" aria-description="Sortable">
+                                <span>CBID</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="date" data-priority="2">
+                            <button type="button" class="cb-sort-btn" data-col-index="2" aria-description="Sortable">
+                                <span>Check In Date</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="string" data-priority="2">
+                            <button type="button" class="cb-sort-btn" data-col-index="3" aria-description="Sortable">
+                                <span>Mitra</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="string" data-priority="2">
+                            <button type="button" class="cb-sort-btn" data-col-index="4" aria-description="Sortable">
+                                <span>Serial Number</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="string" data-priority="3">
+                            <button type="button" class="cb-sort-btn" data-col-index="5" aria-description="Sortable">
+                                <span>Received By</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="enum" data-priority="2">
+                            <button type="button" class="cb-sort-btn" data-col-index="6" aria-description="Sortable">
+                                <span>Warranty Status</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="string" data-priority="4">
+                            <button type="button" class="cb-sort-btn" data-col-index="7" aria-description="Sortable">
+                                <span>Others</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="string" data-priority="3">
+                            <button type="button" class="cb-sort-btn" data-col-index="8" aria-description="Sortable">
+                                <span>Sales ACC</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="string" data-priority="3">
+                            <button type="button" class="cb-sort-btn" data-col-index="9" aria-description="Sortable">
+                                <span>PIC Name</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="string" data-priority="4">
+                            <button type="button" class="cb-sort-btn" data-col-index="10" aria-description="Sortable">
+                                <span>PIC Mobile No</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="string" data-priority="4">
+                            <button type="button" class="cb-sort-btn" data-col-index="11" aria-description="Sortable">
+                                <span>Problem Description</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="string" data-priority="4">
+                            <button type="button" class="cb-sort-btn" data-col-index="12" aria-description="Sortable">
+                                <span>Action Plan</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="number" data-priority="3">
+                            <button type="button" class="cb-sort-btn" data-col-index="13" aria-description="Sortable">
+                                <span>Arc Count Splicer</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="string" data-priority="3">
+                            <button type="button" class="cb-sort-btn" data-col-index="14" aria-description="Sortable">
+                                <span>Repair Category</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="date" data-priority="3">
+                            <button type="button" class="cb-sort-btn" data-col-index="15" aria-description="Sortable">
+                                <span>Target Date of Completion</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="date" data-priority="4">
+                            <button type="button" class="cb-sort-btn" data-col-index="16" aria-description="Sortable">
+                                <span>Date of Departure to Principal</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="date" data-priority="4">
+                            <button type="button" class="cb-sort-btn" data-col-index="17" aria-description="Sortable">
+                                <span>Date of Arrival from Principal</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="string" data-priority="4">
+                            <button type="button" class="cb-sort-btn" data-col-index="18" aria-description="Sortable">
+                                <span>Progress Remark</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="date" data-priority="3">
+                            <button type="button" class="cb-sort-btn" data-col-index="19" aria-description="Sortable">
+                                <span>Actual Date of Completion</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="date" data-priority="3">
+                            <button type="button" class="cb-sort-btn" data-col-index="20" aria-description="Sortable">
+                                <span>Check Out Date</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="date" data-priority="4">
+                            <button type="button" class="cb-sort-btn" data-col-index="21" aria-description="Sortable">
+                                <span>WO Approved Date</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="enum" data-priority="1">
+                            <button type="button" class="cb-sort-btn" data-col-index="22" aria-description="Sortable">
+                                <span>Repair Status</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="enum" data-priority="3">
+                            <button type="button" class="cb-sort-btn" data-col-index="23" aria-description="Sortable">
+                                <span>Payment Status</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="enum" data-priority="2">
+                            <button type="button" class="cb-sort-btn" data-col-index="24" aria-description="Sortable">
+                                <span>WO Status</span><span class="cb-sort-icon" aria-hidden="true"></span>
+                            </button>
+                        </th>
+                        <th scope="col" data-type="action" data-priority="1">Action</th>
+                        <th scope="col" data-type="action" data-priority="2">Repair Service</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
     </div>
-    <!-- /.card-body -->
 </div>
-<!-- /.card-footer -->
 @stop
 
 @section('css')
-<!-- <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests"> -->
-
 <link rel="stylesheet" href="{{ asset('css/admin_custom.css') }}">
 <link type="text/css" rel="stylesheet" href="{{ asset('vendors/select2/css/select2.min.css') }}" />
 <link type="text/css" rel="stylesheet" href="{{ asset('vendors/datatables/css/dataTables.bootstrap4.min.css') }}" />
@@ -138,19 +279,388 @@
 <link type="text/css" rel="stylesheet" href="{{ asset('css/pages/tables.css') }}" />
 <link type="text/css" rel="stylesheet" href="{{ asset('vendors/sweetalert/css/sweetalert2.min.css') }}" />
 <style>
-    /*
-        th, td { white-space: nowrap; }
-        div.dataTables_wrapper {
-            width: 800px;
-            margin: 0 auto;
-        }
-        */
-</style>
+    .cb-sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        margin: 0;
+    }
 
+    .cb-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+
+    .cb-toolbar-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .cb-filter-panel {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.375rem;
+        padding: 0.875rem;
+        margin-bottom: 1rem;
+    }
+
+    .cb-search-row {
+        margin-bottom: 0.75rem;
+    }
+
+    .cb-search-input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .cb-search-icon {
+        position: absolute;
+        left: 0.75rem;
+        color: #64748b;
+        pointer-events: none;
+    }
+
+    .cb-search-input {
+        padding-left: 2.25rem;
+        padding-right: 2.25rem;
+        min-height: 38px;
+    }
+
+    .cb-clear-btn {
+        position: absolute;
+        right: 0.5rem;
+        background: transparent;
+        border: 0;
+        color: #64748b;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+
+    .cb-clear-btn:hover {
+        background: #e2e8f0;
+        color: #0f172a;
+    }
+
+    .cb-filters-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 0.75rem;
+    }
+
+    .cb-filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+    .cb-filter-label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #334155;
+        margin: 0;
+    }
+
+    .cb-range-inputs {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+    }
+
+    .cb-range-inputs .form-control-sm {
+        min-height: 36px;
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .cb-range-sep {
+        color: #64748b;
+        font-weight: 600;
+    }
+
+    .cb-active-filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+        padding-top: 0.625rem;
+        border-top: 1px dashed #cbd5e1;
+    }
+
+    .cb-filter-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+
+    .cb-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        background: #e0f2fe;
+        color: #0369a1;
+        border: 1px solid #bae6fd;
+        border-radius: 999px;
+        padding: 0.15rem 0.6rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+    }
+
+    .cb-chip-remove {
+        background: transparent;
+        border: 0;
+        color: inherit;
+        cursor: pointer;
+        padding: 0;
+        line-height: 1;
+        font-size: 0.85rem;
+    }
+
+    /* Sortable Headers (Modern Web Guidance) */
+    .cb-table-wrapper {
+        overflow: auto;
+        max-inline-size: 100%;
+        max-block-size: min(560px, 72vh);
+        container-type: inline-size;
+        border: 1px solid #dee2e6;
+        border-radius: 0.25rem;
+        background: #fff;
+    }
+
+    .cb-table {
+        border-collapse: separate;
+        border-spacing: 0;
+        margin-bottom: 0 !important;
+        width: 100%;
+    }
+
+    .cb-table thead th {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 3;
+        background: #f8fafc;
+        vertical-align: middle;
+        border-bottom: 2px solid #cbd5e1;
+    }
+
+    .cb-table thead th:has(> .cb-sort-btn) {
+        padding: 0;
+    }
+
+    .cb-sort-btn {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.4rem;
+        width: 100%;
+        min-height: 36px;
+        padding: 0.55rem 0.75rem;
+        background: transparent;
+        border: 0;
+        font: inherit;
+        font-weight: 700;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .cb-sort-btn:hover {
+        background: #eef2f6;
+    }
+
+    .cb-sort-btn:focus-visible {
+        outline: 2px solid #2563eb;
+        outline-offset: -2px;
+    }
+
+    .cb-sort-icon::after {
+        content: "⇅";
+        opacity: 0.35;
+        font-size: 0.8em;
+    }
+
+    th[aria-sort="ascending"] .cb-sort-icon::after {
+        content: "▲";
+        opacity: 1;
+        color: #1d4ed8;
+    }
+
+    th[aria-sort="descending"] .cb-sort-icon::after {
+        content: "▼";
+        opacity: 1;
+        color: #1d4ed8;
+    }
+
+    /* Hide DataTables legacy sort icons since we drive ours via th[aria-sort] */
+    table.dataTable thead th.sorting::before,
+    table.dataTable thead th.sorting::after,
+    table.dataTable thead th.sorting_asc::before,
+    table.dataTable thead th.sorting_asc::after,
+    table.dataTable thead th.sorting_desc::before,
+    table.dataTable thead th.sorting_desc::after {
+        display: none !important;
+    }
+
+    /* Sticky first two columns on desktop */
+    .cb-sticky-1,
+    .cb-table tbody td.stickcol1 {
+        position: sticky;
+        inset-inline-start: 0;
+        z-index: 2;
+        background: #fff;
+    }
+
+    .cb-sticky-2,
+    .cb-table tbody td.stickcol2 {
+        position: sticky;
+        inset-inline-start: 40px;
+        z-index: 2;
+        background: #fff;
+    }
+
+    .cb-table thead th.cb-sticky-1,
+    .cb-table thead th.cb-sticky-2 {
+        z-index: 5;
+        background: #f8fafc;
+    }
+
+    /* Loading Skeletons */
+    .cb-skeleton-wrap {
+        display: none;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.25rem;
+        padding: 0.75rem;
+        margin-bottom: 0.75rem;
+        background: #fff;
+    }
+
+    .cb-skeleton-wrap.is-loading {
+        display: block;
+    }
+
+    .cb-skeleton-row {
+        display: grid;
+        grid-template-columns: 36px 80px 1.2fr 1.5fr 1fr 110px;
+        gap: 0.75rem;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .cb-skeleton-row:last-child {
+        border-bottom: 0;
+    }
+
+    .cb-skel {
+        display: block;
+        height: 16px;
+        border-radius: 4px;
+        background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+        background-size: 200% 100%;
+        animation: cb-shimmer 1.2s infinite linear;
+    }
+
+    @keyframes cb-shimmer {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .cb-skel {
+            animation: none;
+        }
+    }
+
+    /* Empty State */
+    .cb-empty-state {
+        text-align: center;
+        padding: 2.5rem 1rem;
+        border: 1px dashed #cbd5e1;
+        border-radius: 0.375rem;
+        background: #f8fafc;
+        margin-bottom: 0.75rem;
+    }
+
+    .cb-empty-icon {
+        font-size: 2.25rem;
+        color: #94a3b8;
+        margin-bottom: 0.5rem;
+    }
+
+    /* Mobile Stacked Cards via Container Query */
+    @container (width < 700px) {
+        .cb-table,
+        .cb-table thead,
+        .cb-table tbody,
+        .cb-table tr,
+        .cb-table th,
+        .cb-table td {
+            display: block;
+            width: 100%;
+        }
+
+        .cb-table thead {
+            display: none;
+        }
+
+        .cb-table tbody tr {
+            margin-block-end: 1rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.375rem;
+            overflow: hidden;
+            background: #fff;
+        }
+
+        .cb-table tbody td {
+            position: static !important;
+            white-space: normal !important;
+            border: 0;
+            border-bottom: 1px solid #f1f5f9;
+            padding: 0.5rem 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .cb-table tbody td.stickcol2 {
+            background: #f1f5f9;
+            font-weight: 700;
+        }
+
+        .cb-table tbody td[data-label]::before {
+            content: attr(data-label) ": ";
+            font-weight: 600;
+            color: #475569;
+            flex: 0 0 42%;
+            text-align: left;
+        }
+
+        .cb-table tbody td.dt-control::before {
+            content: "Details: ";
+        }
+    }
+
+    .select2-container {
+        width: 100% !important;
+    }
+</style>
 @stop
 
 @section('js')
-<!--Plugin scripts-->
 <script type="text/javascript" src="{{ asset('vendors/select2/js/select2.js') }}"></script>
 <script type="text/javascript" src="{{ asset('vendors/datatables/js/jquery.dataTables.js') }}"></script>
 <script type="text/javascript" src="{{ asset('vendors/datatables/js/dataTables.bootstrap4.min.js') }}"></script>
@@ -161,14 +671,9 @@
 <script type="text/javascript" src="{{ asset('vendors/datatables/js/buttons.print.min.js') }}"></script>
 <script type="text/javascript" src="{{ asset('vendors/datatables/js/buttons.html5.min.js') }}"></script>
 <script type="text/javascript" src="{{ asset('vendors/sweetalert/js/sweetalert2.min.js') }}"></script>
-<!--End of plugin scripts-->
-<script>
-    console.log('Hi!');
-</script>
 <script type="text/javascript">
     function conformdelete(formid) {
         var idform = 'formdelete' + formid;
-        //alert('form'+formid);
         swal({
             title: "Apakah anda yakin?",
             text: "Data akan dirubah!",
@@ -177,45 +682,13 @@
             cancelButtonText: "Batal",
             showCancelButton: true,
         })
-            .then((willDelete) => {
-                if (willDelete) {
-                    document.getElementById(idform).submit();
-                    //swal("Data telah sukses di hapus!", {
-                    //    type: "success",
-                    //});
-                } else {
-                    swal("Data anda aman!", "error");
-                }
-            }).catch(swal.noop);
-    }
-    /* Formatting function for row details - modify as you need */
-    function format(d) {
-        // `d` is the original data object for the row
-        return '<b style="left:10px; position: sticky;">Product Information</b><br>' +
-            '<l style="left:10px; position: sticky;">Customer Name: ' + d.customer_name + '</l><br>' +
-            '<l style="left:10px; position: sticky;">Brand: ' + d.brand_name + '</l><br>' +
-            '<l style="left:10px; position: sticky;">Type: ' + d.type_unit + '</l><br>' +
-            '<l style="left:10px; position: sticky;">Model: ' + d.model + '</l><br>' +
-            '<l style="left:10px; position: sticky;">Unit SN: ' + d.unit_sn + '</l><br>' +
-            '<l style="left:10px; position: sticky;">Warranty Expires Date: ' + d.warranty_exp_date + '</l><br>' +
-            '<l style="left:10px; position: sticky;">Warranty Status: ' + d.pwstatus + '</l><br>';
-
-        /*            
-        return '<table cellpadding="5" cellspacing="0" border="0" style="padding-left:50px;">'+
-            '<tr>'+
-                '<td>Full name:</td>'+
-                '<td>'+d.cbstaff_name+'</td>'+
-            '</tr>'+
-            '<tr>'+
-                '<td>Extension number:</td>'+
-                '<td>'+d.customer_name+'</td>'+
-            '</tr>'+
-            '<tr>'+
-                '<td>Extra info:</td>'+
-                '<td>And any further details here (images etc)...</td>'+
-            '</tr>'+
-        '</table>';
-        */
+        .then((willDelete) => {
+            if (willDelete) {
+                document.getElementById(idform).submit();
+            } else {
+                swal("Data anda aman!", "error");
+            }
+        }).catch(swal.noop);
     }
 
     $(document).ready(function () {
@@ -225,187 +698,268 @@
             }
         });
 
-        var col = [
-            {
-                "className": 'dt-control stickcol1',
-                "orderable": false,
-                "data": null,
-                "defaultContent": ''
-            },
-            {
-                "className": 'stickcol2',
-                "data": "id"
-            },
-            { "data": "check_in_date" },
-            { "data": "mitra" },
-            { "data": "serialnumber" },
-            { "data": "pstaff_name" },
-            {
-                "data": "wsstatus",
-                "name": "WSStatus",
-                "searchable": true,
-                "orderable": true,
-                render: function (data, type, full, meta) {
-                    return full['WSStatus'];
-                }
-            },
-            //{ "data": "battery_sn" },
-            //{ "data": "adaptors" },
-            { "data": "others" },
-            { "data": "cbstaff_name" },
-            { "data": "pic_name" },
-            { "data": "pic_no" },
-            { "data": "problem_desc" },
-            { "data": "action_plan" },
-            { "data": "arccountsplicer" },
-            { "data": "category" },
-            { "data": "target_date_completion" },
-            { "data": "date_departure" },
-            { "data": "date_arrival" },
-            { "data": "proggress_remark" },
-            { "data": "actual_date_completion" },
-            { "data": "check_out_date" },
-            { "data": "work_order_approved_date" },
-            {
-                "data": "crstatus",
-                "name": "Repairstatus",
-                "searchable": true,
-                "orderable": true,
-                render: function (data, type, full, meta) {
-                    return full['Repairstatus'];
-                }
-            },
-            { "data": "payment_status" },
-            {
-                "data": "wstatus",
-                "name": "WOStatus",
-                "searchable": true,
-                "orderable": true,
-                render: function (data, type, full, meta) {
-                    return full['WOStatus'];
-                }
-            },
-            {
-                "className": 'rowaction',
-                "data": "Action",
-                "name": "Action",
-                "searchable": false,
-                "orderable": false,
-                render: function (data, type, full, meta) {
-                    return full['Action'];
-                }
-            },
-            {
-                "data": "Export",
-                "name": "Export",
-                "searchable": false,
-                "orderable": false,
-                render: function (data, type, full, meta) {
-                    return full['Export'];
-                }
-            }
+        var columnLabels = [
+            'Details', 'CBID', 'Check In Date', 'Mitra', 'Serial Number',
+            'Received By', 'Warranty Status', 'Others', 'Sales ACC', 'PIC Name',
+            'PIC Mobile No', 'Problem Description', 'Action Plan', 'Arc Count Splicer',
+            'Repair Category', 'Target Date of Completion', 'Date of Departure to Principal',
+            'Date of Arrival from Principal', 'Progress Remark', 'Actual Date of Completion',
+            'Check Out Date', 'WO Approved Date', 'Repair Status', 'Payment Status',
+            'WO Status', 'Action', 'Repair Service'
         ];
 
-        var table = $('#editable_table');
-        var t = table.DataTable({
-            dom: "<'text-right'B><f>lr<'table-responsive't><'row'<'col-md-5 col-12'i><'col-md-7 col-12'p>>",
-            buttons: [
-                //hide copy, csv and print button 
-            ],
-            scrollY: "350px",
-            scrollX: true,
-            scrollCollapse: true,
-            "lengthMenu": [15, 25, 50, 100],
-            "pageLength": 25,
-            "processing": true,
-            "serverSide": true,
-            "ajax": {
-                "url": "{{route('checkbooklist')}}",
-                "type": "POST",
-                "data": function (d) {
-                    //console.log('yahooo');
-                    //d._token = $("input[name=_token]").val();
-                    //"_token"= "{{ csrf_token() }}";
-                    //"id"= id;
-                },
-                "dataType": "json"
+        var col = [
+            { className: 'dt-control stickcol1', orderable: false, data: null, defaultContent: '' },
+            { className: 'stickcol2', data: 'id' },
+            { data: 'check_in_date' },
+            { data: 'mitra' },
+            { data: 'serialnumber' },
+            { data: 'pstaff_name' },
+            { data: 'wsstatus', name: 'WSStatus', searchable: true, orderable: true, render: function (d, t, full) { return full['WSStatus']; } },
+            { data: 'others' },
+            { data: 'cbstaff_name' },
+            { data: 'pic_name' },
+            { data: 'pic_no' },
+            { data: 'problem_desc' },
+            { data: 'action_plan' },
+            { data: 'arccountsplicer' },
+            { data: 'category' },
+            { data: 'target_date_completion' },
+            { data: 'date_departure' },
+            { data: 'date_arrival' },
+            { data: 'proggress_remark' },
+            { data: 'actual_date_completion' },
+            { data: 'check_out_date' },
+            { data: 'work_order_approved_date' },
+            { data: 'crstatus', name: 'Repairstatus', searchable: true, orderable: true, render: function (d, t, full) { return full['Repairstatus']; } },
+            { data: 'payment_status' },
+            { data: 'wstatus', name: 'WOStatus', searchable: true, orderable: true, render: function (d, t, full) { return full['WOStatus']; } },
+            { className: 'rowaction', data: 'Action', name: 'Action', searchable: false, orderable: false, render: function (d, t, full) { return full['Action']; } },
+            { data: 'Export', name: 'Export', searchable: false, orderable: false, render: function (d, t, full) { return full['Export']; } }
+        ];
+
+        var $searchInput = $('#cb-global-search');
+        var $clearSearchBtn = $('#cb-clear-search');
+        var $repairStatusSelect = $('#cb-filter-repair-status');
+        var $dateFrom = $('#cb-date-from');
+        var $dateTo = $('#cb-date-to');
+        var $arcMin = $('#cb-arc-min');
+        var $arcMax = $('#cb-arc-max');
+        var $skeleton = $('#cb-loading-skeleton');
+        var $emptyState = $('#cb-empty-state');
+        var $tableRegion = $('#cb-table-region');
+        var $resultCount = $('#cb-result-count');
+        var $liveStatus = $('#cb-live-status');
+        var $activeFilters = $('#cb-active-filters');
+        var $filterChips = $('#cb-filter-chips');
+
+        $repairStatusSelect.select2({
+            placeholder: 'All Repair Statuses',
+            allowClear: true,
+            width: '100%'
+        });
+
+        var t = $('#editable_table').DataTable({
+            dom: "<'row mb-2'<'col-sm-6'l><'col-sm-6'>><'cb-table-inner't><'row mt-3 align-items-center'<'col-md-5 col-12'i><'col-md-7 col-12'p>>",
+            lengthMenu: [15, 25, 50, 100],
+            pageLength: 25,
+            processing: false,
+            serverSide: true,
+            ordering: true,
+            order: [[1, 'desc']],
+            ajax: {
+                url: "{{ route('checkbooklist') }}",
+                type: "POST",
+                dataType: "json",
+                data: function (d) {
+                    d.search = d.search || {};
+                    d.search.value = $searchInput.val() || '';
+                    d.repair_status_ids = $repairStatusSelect.val() || [];
+                    d.check_in_from = $dateFrom.val() || '';
+                    d.check_in_to = $dateTo.val() || '';
+                    d.arc_min = $arcMin.val() || '';
+                    d.arc_max = $arcMax.val() || '';
+                }
             },
-            "columns": col,
-            "order": [[1, 'desc']]
-
+            columns: col,
+            createdRow: function (row) {
+                $('td', row).each(function (idx) {
+                    if (columnLabels[idx]) {
+                        $(this).attr('data-label', columnLabels[idx]);
+                    }
+                });
+            },
+            initComplete: function () {
+                $('#editable_table_wrapper .dataTables_length select').select2({
+                    minimumResultsForSearch: -1
+                });
+                $('.dataTables_paginate .pagination').addClass('float-right');
+            }
         });
 
-        /*
-        t.on('order.dt search.dt', function () {
-        t.column(0, {search:'applied', order:'applied'}).nodes().each( function (cell, i) {
-                cell.innerHTML = i+1;
-                t.cell(cell).invalidate('dom');
-        });
-        }).draw();
-        */
-
-        $('select').select2({
-            minimumResultsForSearch: -1
+        // Show loading skeleton during AJAX fetch
+        $('#editable_table').on('preXhr.dt', function () {
+            $skeleton.addClass('is-loading');
+            $emptyState.prop('hidden', true);
         });
 
-        var tableWrapper = $("#editable_table_wrapper");
-        tableWrapper.find(".dataTables_length select").select2({
-            minimumResultsForSearch: -1 //hide search box with special css class
-        }); // initialize select2 dropdown
-        $("#editable_table_wrapper .dt-buttons .btn").addClass('btn-light').removeClass('btn-default');
-        $(".dataTables_wrapper").removeClass("form-inline");
-        $(".dataTables_paginate .pagination").addClass("float-right");
+        $('#editable_table').on('xhr.dt', function (e, settings, json) {
+            $skeleton.removeClass('is-loading');
+            if (!json) return;
 
-        var tableColumnToggler = $('#editable_table_column_toggler');
+            var total = Number(json.iTotalRecords || 0);
+            var filtered = Number(json.iTotalDisplayRecords || 0);
+            var shown = Array.isArray(json.aaData) ? json.aaData.length : 0;
 
-        /* handle show/hide columns*/
-        $('input[type="checkbox"]', tableColumnToggler).on("change", function () {
-            /* Get the DataTables object again - this is not a recreation, just a get of the object */
+            if (filtered === total) {
+                $resultCount.text('Showing ' + shown + ' of ' + total + ' records');
+            } else {
+                $resultCount.text('Showing ' + shown + ' of ' + filtered + ' matching records (filtered from ' + total + ')');
+            }
 
-            // Get the column API object
-            var column = t.column($(this).attr('data-column'));
-
-            // Toggle the visibility
-            column.visible(!column.visible());
-
-            return false;
+            if (filtered === 0) {
+                $emptyState.prop('hidden', false);
+                $tableRegion.prop('hidden', true);
+            } else {
+                $emptyState.prop('hidden', true);
+                $tableRegion.prop('hidden', false);
+            }
         });
 
-        // Add event listener for opening and closing details
+        // Disable DataTables' default TH click handler so only our <button class="cb-sort-btn"> handles sorting
+        $('#editable_table thead th').off('click.DT');
+
+        $('#editable_table thead').on('click', '.cb-sort-btn', function () {
+            var btn = this;
+            var th = btn.closest('th');
+            var colIndex = Number($(btn).data('col-index'));
+            var currentSort = th.getAttribute('aria-sort');
+            var nextDir = currentSort === 'ascending' ? 'desc' : 'asc';
+            var nextAria = nextDir === 'asc' ? 'ascending' : 'descending';
+
+            $('#editable_table thead th').removeAttr('aria-sort');
+            th.setAttribute('aria-sort', nextAria);
+
+            t.order([[colIndex, nextDir]]).page(0).draw('page');
+            $liveStatus.text('Sorted by ' + $(btn).text().trim() + ', ' + nextAria);
+            btn.focus();
+        });
+
+        function renderActiveFilterChips() {
+            var chips = [];
+            var q = ($searchInput.val() || '').trim();
+            if (q !== '') {
+                chips.push({ key: 'search', label: 'Search: "' + q + '"' });
+            }
+
+            var statuses = $repairStatusSelect.select2('data') || [];
+            if (statuses.length > 0) {
+                var names = statuses.map(function (s) { return s.text; }).join(', ');
+                chips.push({ key: 'status', label: 'Repair Status: ' + names });
+            }
+
+            var dFrom = $dateFrom.val();
+            var dTo = $dateTo.val();
+            if (dFrom || dTo) {
+                chips.push({ key: 'date', label: 'Check In: ' + (dFrom || '...') + ' to ' + (dTo || '...') });
+            }
+
+            var aMin = $arcMin.val();
+            var aMax = $arcMax.val();
+            if (aMin !== '' || aMax !== '') {
+                chips.push({ key: 'arc', label: 'Arc Count: ' + (aMin !== '' ? aMin : '0') + ' – ' + (aMax !== '' ? aMax : '∞') });
+            }
+
+            $filterChips.empty();
+            chips.forEach(function (chip) {
+                var $el = $('<span class="cb-chip"></span>').text(chip.label + ' ');
+                var $btn = $('<button type="button" class="cb-chip-remove" aria-label="Remove filter">&times;</button>')
+                    .attr('data-filter-key', chip.key);
+                $el.append($btn);
+                $filterChips.append($el);
+            });
+
+            $activeFilters.prop('hidden', chips.length === 0);
+        }
+
+        function applyFiltersResetPage() {
+            $clearSearchBtn.prop('hidden', ($searchInput.val() || '').length === 0);
+            renderActiveFilterChips();
+            t.page(0).draw('page');
+        }
+
+        // 300ms Debounced Global Search
+        var searchTimer = null;
+        $searchInput.on('input', function () {
+            $clearSearchBtn.prop('hidden', ($searchInput.val() || '').length === 0);
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(function () {
+                applyFiltersResetPage();
+            }, 300);
+        });
+
+        $clearSearchBtn.on('click', function () {
+            clearTimeout(searchTimer);
+            $searchInput.val('').trigger('focus');
+            applyFiltersResetPage();
+        });
+
+        $repairStatusSelect.on('change', function () {
+            applyFiltersResetPage();
+        });
+
+        $dateFrom.add($dateTo).add($arcMin).add($arcMax).on('change', function () {
+            applyFiltersResetPage();
+        });
+
+        // Remove individual chip
+        $filterChips.on('click', '.cb-chip-remove', function () {
+            var key = $(this).data('filter-key');
+            if (key === 'search') $searchInput.val('');
+            if (key === 'status') $repairStatusSelect.val(null).trigger('change.select2');
+            if (key === 'date') { $dateFrom.val(''); $dateTo.val(''); }
+            if (key === 'arc') { $arcMin.val(''); $arcMax.val(''); }
+            applyFiltersResetPage();
+        });
+
+        function resetAllFilters() {
+            clearTimeout(searchTimer);
+            $searchInput.val('');
+            $repairStatusSelect.val(null).trigger('change.select2');
+            $dateFrom.val('');
+            $dateTo.val('');
+            $arcMin.val('');
+            $arcMax.val('');
+            applyFiltersResetPage();
+        }
+
+        $('#cb-reset-filters, #cb-empty-reset-btn').on('click', resetAllFilters);
+
+        // Expand/collapse product detail row
         $('#editable_table tbody').on('click', 'td.dt-control', function () {
             var tr = $(this).closest('tr');
             var row = t.row(tr);
-            //console.log((row.data()).allproduct_id);
             if (row.child.isShown()) {
-                // This row is already open - close it
                 row.child.hide();
                 tr.removeClass('dt-hasChild shown');
-            }
-            else {
-                // Open this row
-                var id = (row.data()).allproduct_id;
-                var type_id = (row.data()).type_id;
-                //console.log(type_id);                    
-                if (id > 0) {
+            } else {
+                var data = row.data();
+                if (data && data.allproduct_id > 0) {
                     $.ajax({
                         type: "POST",
                         url: "getproductinformationdetail",
-                        data: {
-                            id: id,
-                            type_id: type_id
-                        },
+                        data: { id: data.allproduct_id, type_id: data.type_id },
                         dataType: "json",
                         success: function (response) {
-                            //console.log(response);
                             row.child(response).show();
                         }
                     });
-                    //row.child( format(row.data()) ).show();
                     tr.addClass('dt-hasChild shown');
                 }
             }
         });
 
+        // Inline Status Dropdown Handlers
         jQuery(document).delegate('a.repairstatusclicked', 'click', function (e) {
             e.preventDefault();
             var textchanged = jQuery(this).text();
@@ -421,31 +975,25 @@
                 confirmButtonText: "Perbaharui",
                 cancelButtonText: "Batal",
                 showCancelButton: true,
-            })
-                .then((willDelete) => {
-                    if (willDelete) {
-                        var idstatusold = $('a.valuerepairstatusdropdown' + idcheckbook).attr('data-idstatus');
-                        if (idstatusold != idstatus) {
-                            $.ajax({
-                                type: "POST",
-                                url: "updatecheckbookrepairstatus",
-                                data: {
-                                    idstatus: idstatus,
-                                    idcheckbook: idcheckbook
-                                },
-                                dataType: "json",
-                                success: function (response) {
-                                    $('a.valuerepairstatusdropdown' + idcheckbook).text(textchanged);
-                                    $('a.valuerepairstatusdropdown' + idcheckbook).attr('data-idstatus', idstatus);
-                                    $('a.valuerepairstatusdropdown' + idcheckbook).attr('style', 'border: 1px solid #ccc; padding: 0.575rem 0.75rem; line-height: 1.5; background-color:' + backcolor + '; color: ' + color + ';');
-                                    $('a.valuewostatusdropdown' + idcheckbook).attr('style', 'border: 1px solid #ccc; padding: 0.575rem 0.75rem; line-height: 1.5; background-color:' + backcolor + '; color: ' + color + ';');
-                                }
-                            });
-                        }
-                    } else {
-                        swal("Data anda aman!", "error");
+            }).then((willDelete) => {
+                if (willDelete) {
+                    var idstatusold = $('a.valuerepairstatusdropdown' + idcheckbook).attr('data-idstatus');
+                    if (idstatusold != idstatus) {
+                        $.ajax({
+                            type: "POST",
+                            url: "updatecheckbookrepairstatus",
+                            data: { idstatus: idstatus, idcheckbook: idcheckbook },
+                            dataType: "json",
+                            success: function () {
+                                $('a.valuerepairstatusdropdown' + idcheckbook).text(textchanged).attr('data-idstatus', idstatus).attr('style', 'border: 1px solid #ccc; padding: 0.575rem 0.75rem; line-height: 1.5; background-color:' + backcolor + '; color: ' + color + ';');
+                                $('a.valuewostatusdropdown' + idcheckbook).attr('style', 'border: 1px solid #ccc; padding: 0.575rem 0.75rem; line-height: 1.5; background-color:' + backcolor + '; color: ' + color + ';');
+                            }
+                        });
                     }
-                }).catch(swal.noop);
+                } else {
+                    swal("Data anda aman!", "error");
+                }
+            }).catch(swal.noop);
         });
 
         jQuery(document).delegate('a.wostatusclicked', 'click', function (e) {
@@ -461,29 +1009,24 @@
                 confirmButtonText: "Perbaharui",
                 cancelButtonText: "Batal",
                 showCancelButton: true,
-            })
-                .then((willDelete) => {
-                    if (willDelete) {
-                        var idstatusold = $('a.valuewostatusdropdown' + idcheckbook).attr('data-idstatus');
-                        if (idstatusold != idstatus) {
-                            $.ajax({
-                                type: "POST",
-                                url: "updatecheckbookwostatus",
-                                data: {
-                                    idstatus: idstatus,
-                                    idcheckbook: idcheckbook
-                                },
-                                dataType: "json",
-                                success: function (response) {
-                                    $('a.valuewostatusdropdown' + idcheckbook).text(textchanged);
-                                    $('a.valuewostatusdropdown' + idcheckbook).attr('data-idstatus', idstatus);
-                                }
-                            });
-                        }
-                    } else {
-                        swal("Data anda aman!", "error");
+            }).then((willDelete) => {
+                if (willDelete) {
+                    var idstatusold = $('a.valuewostatusdropdown' + idcheckbook).attr('data-idstatus');
+                    if (idstatusold != idstatus) {
+                        $.ajax({
+                            type: "POST",
+                            url: "updatecheckbookwostatus",
+                            data: { idstatus: idstatus, idcheckbook: idcheckbook },
+                            dataType: "json",
+                            success: function () {
+                                $('a.valuewostatusdropdown' + idcheckbook).text(textchanged).attr('data-idstatus', idstatus);
+                            }
+                        });
                     }
-                }).catch(swal.noop);
+                } else {
+                    swal("Data anda aman!", "error");
+                }
+            }).catch(swal.noop);
         });
 
         jQuery(document).delegate('a.wsstatusclicked', 'click', function (e) {
@@ -491,7 +1034,7 @@
             var textchanged = jQuery(this).text();
             var idstatus = jQuery(this).attr('data-idstatus');
             var idcheckbook = jQuery(this).attr('data-idcheckbook');
-            var idstatusold = $('a.valuewsstatusdropdown' + idcheckbook).attr('data-idstatus');
+
             swal({
                 title: "Apakah anda yakin?",
                 text: "Data akan dirubah!",
@@ -499,31 +1042,25 @@
                 confirmButtonText: "Perbaharui",
                 cancelButtonText: "Batal",
                 showCancelButton: true,
-            })
-                .then((willDelete) => {
-                    if (willDelete) {
-                        var idstatusold = $('a.valuewsstatusdropdown' + idcheckbook).attr('data-idstatus');
-                        if (idstatusold != idstatus) {
-                            $.ajax({
-                                type: "POST",
-                                url: "updatecheckbookwsstatus",
-                                data: {
-                                    idstatus: idstatus,
-                                    idcheckbook: idcheckbook
-                                },
-                                dataType: "json",
-                                success: function (response) {
-                                    $('a.valuewsstatusdropdown' + idcheckbook).text(textchanged);
-                                    $('a.valuewsstatusdropdown' + idcheckbook).attr('data-idstatus', idstatus);
-                                }
-                            });
-                        }
-                    } else {
-                        swal("Data anda aman!", "error");
+            }).then((willDelete) => {
+                if (willDelete) {
+                    var idstatusold = $('a.valuewsstatusdropdown' + idcheckbook).attr('data-idstatus');
+                    if (idstatusold != idstatus) {
+                        $.ajax({
+                            type: "POST",
+                            url: "updatecheckbookwsstatus",
+                            data: { idstatus: idstatus, idcheckbook: idcheckbook },
+                            dataType: "json",
+                            success: function () {
+                                $('a.valuewsstatusdropdown' + idcheckbook).text(textchanged).attr('data-idstatus', idstatus);
+                            }
+                        });
                     }
-                }).catch(swal.noop);
+                } else {
+                    swal("Data anda aman!", "error");
+                }
+            }).catch(swal.noop);
         });
     });
-
 </script>
 @stop

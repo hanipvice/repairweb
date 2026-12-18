@@ -198,6 +198,10 @@ class Product1Controller extends Controller
             $data_arr = array(); 
             $sno = $start+1; 
 
+            $readOnly = \Illuminate\Support\Facades\Auth::check() && ! \Illuminate\Support\Facades\Auth::user()->canModifyData();
+            $actionDisabledClass = $readOnly ? 'disabled' : '';
+            $actionDisabledStyle = $readOnly ? 'pointer-events: none; opacity: 0.6;' : '';
+
             foreach($records as $record){
                 $id = $record->id;
                 $data1 = $record->data1;
@@ -221,13 +225,13 @@ class Product1Controller extends Controller
                     "data7" => $data7,
                     "data8" => $data8,
                     "Action" => '<td class="row">'.
-                                    '<a class="deleteclicked btn btn-danger" href="#"  onclick="conformdelete('.$id.')"><i class="fas fa-trash-alt"></i></a>'.
+                                    '<a class="deleteclicked btn btn-danger '.$actionDisabledClass.'" style="'.$actionDisabledStyle.'" href="#" '.($readOnly ? '' : 'onclick="conformdelete('.$id.')"').'><i class="fas fa-trash-alt"></i></a>'.
                                     '<form id="formdelete'.$id.'" action="'.route('product1.destroy', $id).'" method="POST"
                                         class="mr-2">
                                         <input type="hidden" name="_token" value="'.csrf_token().
                                         '"><input type="hidden" name="_method" value="DELETE">'.   
                                     '</form>                    
-                                    <a class="btn btn-warning mr-1" style="display: initial !important;" href="'.route('product1.edit', $id).'">
+                                    <a class="btn btn-warning mr-1 '.$actionDisabledClass.'" style="display: initial !important; '.$actionDisabledStyle.'" href="'.route('product1.edit', $id).'">
                                         <i class="fas fa-edit"></i>
                                     </a>
                                 </td>'
