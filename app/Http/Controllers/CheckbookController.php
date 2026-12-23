@@ -336,9 +336,11 @@ class CheckbookController extends Controller
         return redirect()->route('checkbook');
     }
 
-    public function export()
+    public function export(Request $request)
     {
-        return Excel::download(new CheckbookExport, 'Checkbook.xlsx');
+        $export = new CheckbookExport($request->input('filters'), $this->searchValue($request));
+
+        return Excel::download($export, 'Checkbook.xlsx');
     }
 
     public function checkbooklist(Request $request)

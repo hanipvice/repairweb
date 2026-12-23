@@ -2,7 +2,7 @@
 
 namespace App\Exports;
 
-use App\Models\CheckBook;
+use App\Support\Checkbook\CheckbookQuery;
 use Illuminate\Contracts\View\View;
 use Maatwebsite\Excel\Concerns\FromView;
 use Maatwebsite\Excel\Concerns\WithStyles;
@@ -11,6 +11,19 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class CheckbookExport implements FromView, ShouldAutoSize, WithStyles
 {
+    private $filters;
+
+    private $search;
+
+    /**
+     * @param mixed $filters masukan mentah dari request; CheckbookQuery::filtered() yang menyaringnya
+     */
+    public function __construct($filters = [], string $search = '')
+    {
+        $this->filters = $filters;
+        $this->search = $search;
+    }
+
      /**
      * @return \Illuminate\Support\Collection
      */
@@ -51,17 +64,8 @@ class CheckbookExport implements FromView, ShouldAutoSize, WithStyles
             ],
             'title' => 'Checkbook',
             //'data' => CheckBook::with('officer','product','workOrder','repaircat','repairstat')->get()
-            'data' => CheckBook::orderBy('check_books.id','desc')
-                ->leftjoin('work_order_statuses', 'check_books.work_order_status_id', '=', 'work_order_statuses.id')
-                ->leftjoin('officers as offcb', 'check_books.received_by_id', '=', 'offcb.id')
-                ->leftjoin('officers as offsales', 'check_books.officer_id', '=', 'offsales.id')
-                ->leftjoin('repair_categories', 'check_books.repair_category_id', '=', 'repair_categories.id')
-                ->leftjoin('repair_statuses', 'check_books.repair_status_id', '=', 'repair_statuses.id')
-                ->leftjoin('payment_statuses', 'check_books.payment_status_id', '=', 'payment_statuses.id')
-                ->leftjoin('warranty_statuses as ws', 'check_books.warranty_status_id', '=', 'ws.id')
-                ->leftjoin('allproduct', 'check_books.allproduct_id', '=', 'allproduct.id')
-                ->leftjoin('types', 'check_books.type_id', '=', 'types.id')
-               
+            'data' => CheckbookQuery::filtered($this->filters, $this->search)
+                ->orderBy('check_books.id', 'desc')
                 ->select( 'check_books.checkbook_id as id', 'check_books.check_in_date', 'offcb.staff_name as pstaff_name', 'check_books.allproduct_id',
                     'allproduct.MITRA', 'types.type_unit', 'allproduct.MERK', 'allproduct.NAMA ITEM', 'allproduct.Serial Number', 'allproduct.Warranty Date',
                     'check_books.battery_sn', 'check_books.adaptors', 'check_books.others', 'offsales.staff_name as cbstaff_name',
