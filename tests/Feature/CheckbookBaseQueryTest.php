@@ -17,14 +17,17 @@ class CheckbookBaseQueryTest extends TestCase
     public function test_query_dasar_tidak_menggandakan_baris()
     {
         // leftJoin work_orders memakai checkbook_id dan berpotensi menggandakan
-        $this->seedCheckbookFixture();
+        $ids = $this->seedCheckbookFixture();
+        // kasus nyata produksi: paling banyak satu work order per check book
+        DB::table('work_orders')->insert(['checkbook_id' => $ids['pic_budi']]);
         $this->assertSame(CheckBook::count(), CheckbookQuery::base()->count());
     }
 
     public function test_query_dasar_tetap_menggandakan_apabila_satu_checkbook_punya_dua_work_order()
     {
-        // menjaga agar asumsi 1:1 tidak diam-diam berubah: bila ini mulai gagal,
-        // work_orders harus di-join lewat subquery, bukan leftJoin langsung
+        // characterization test: leftJoin langsung ke work_orders menggandakan baris
+        // bila satu check book punya lebih dari satu. Bila test ini gagal, strategi
+        // join sudah berubah, jadi perbarui atau hapus test ini.
         $ids = $this->seedCheckbookFixture();
         // tidak ada WorkOrderFactory; sisipkan langsung
         DB::table('work_orders')->insert([
