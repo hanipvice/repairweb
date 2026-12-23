@@ -16,6 +16,7 @@ use App\Models\WorkOrderStatus;
 use App\Models\WarrantyStatus;
 use App\Models\PaymentStatus;
 use App\Support\Checkbook\CheckbookQuery;
+use App\Support\Checkbook\ColumnRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon ;
 use Maatwebsite\Excel\Facades\Excel;
@@ -35,9 +36,19 @@ class CheckbookController extends Controller
      */
     public function index()
     {
-        $repairStatuses = RepairStatus::orderBy('id')->get();
+        $filterColumns = [];
 
-        return view('checkbook.index', compact('repairStatuses'));
+        foreach (ColumnRegistry::all() as $key => $definition) {
+            $filterColumns[] = [
+                'key' => $key,
+                'label' => $definition['label'],
+                'type' => $definition['type'],
+                'operators' => ColumnRegistry::operators($key),
+                'choices' => ColumnRegistry::choices($key),
+            ];
+        }
+
+        return view('checkbook.index', compact('filterColumns'));
     }
 
     /**

@@ -51,46 +51,11 @@
                 </div>
             </div>
 
-            <div class="cb-filters-grid">
-                {{-- Column A: Repair Status Multi-Select --}}
-                <div class="cb-filter-group">
-                    <label for="cb-filter-repair-status" class="cb-filter-label">Repair Status</label>
-                    <select
-                        id="cb-filter-repair-status"
-                        class="form-control cb-multi-select"
-                        multiple="multiple"
-                        data-placeholder="All Repair Statuses"
-                    >
-                        @foreach($repairStatuses as $status)
-                            <option value="{{ $status->id }}">{{ $status->status }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                {{-- Column B: Check In Date Range --}}
-                <div class="cb-filter-group">
-                    <span class="cb-filter-label">Check In Date Range</span>
-                    <div class="cb-range-inputs">
-                        <label for="cb-date-from" class="cb-sr-only">Check In Date From</label>
-                        <input type="date" id="cb-date-from" class="form-control form-control-sm" title="From date">
-                        <span class="cb-range-sep" aria-hidden="true">–</span>
-                        <label for="cb-date-to" class="cb-sr-only">Check In Date To</label>
-                        <input type="date" id="cb-date-to" class="form-control form-control-sm" title="To date">
-                    </div>
-                </div>
-
-                {{-- Column C: Arc Count Splicer Numeric Min/Max --}}
-                <div class="cb-filter-group">
-                    <span class="cb-filter-label">Arc Count Splicer (Min / Max)</span>
-                    <div class="cb-range-inputs">
-                        <label for="cb-arc-min" class="cb-sr-only">Arc Count Splicer Minimum</label>
-                        <input type="number" id="cb-arc-min" class="form-control form-control-sm" min="0" step="1" placeholder="Min">
-                        <span class="cb-range-sep" aria-hidden="true">–</span>
-                        <label for="cb-arc-max" class="cb-sr-only">Arc Count Splicer Maximum</label>
-                        <input type="number" id="cb-arc-max" class="form-control form-control-sm" min="0" step="1" placeholder="Max">
-                    </div>
-                </div>
-            </div>
+            {{-- Pembangun filter: baris dibuat oleh JavaScript --}}
+            <div id="cb-filter-rows" class="cb-filter-rows"></div>
+            <button type="button" id="cb-add-filter" class="btn btn-outline-primary btn-sm">
+                <i class="fas fa-plus mr-1" aria-hidden="true"></i> Tambah filter
+            </button>
 
             {{-- Active Filter Chips & Clear All --}}
             <div id="cb-active-filters" class="cb-active-filters" hidden>
@@ -355,40 +320,44 @@
         color: #0f172a;
     }
 
-    .cb-filters-grid {
+    .cb-filter-rows:not(:empty) {
+        margin-bottom: 0.5rem;
+    }
+
+    .cb-filter-row {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-        gap: 0.75rem;
-    }
-
-    .cb-filter-group {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-    }
-
-    .cb-filter-label {
-        font-size: 0.78rem;
-        font-weight: 600;
-        color: #334155;
-        margin: 0;
-    }
-
-    .cb-range-inputs {
-        display: flex;
+        grid-template-columns: minmax(180px, 1.2fr) 150px minmax(180px, 2fr) 36px;
+        gap: 0.5rem;
         align-items: center;
-        gap: 0.375rem;
+        margin-bottom: 0.25rem;
     }
 
-    .cb-range-inputs .form-control-sm {
-        min-height: 36px;
-        flex: 1 1 0;
-        min-width: 0;
-    }
-
-    .cb-range-sep {
-        color: #64748b;
+    .cb-connector {
+        font-size: 0.75rem;
         font-weight: 600;
+        color: #64748b;
+        padding: 0 0 0.25rem 1.5rem;
+    }
+
+    /* baris-baris yang digabung OR diberi garis agar batas kelompoknya terlihat */
+    .cb-filter-item.is-or > .cb-filter-row {
+        border-left: 3px solid #7dd3fc;
+        padding-left: 0.5rem;
+    }
+
+    @media (max-width: 767px) {
+        .cb-filter-row {
+            grid-template-columns: 1fr 36px;
+        }
+
+        .cb-filter-row > :nth-child(-n+3) {
+            grid-column: 1;
+        }
+
+        .cb-row-remove {
+            grid-column: 2;
+            grid-row: 1;
+        }
     }
 
     .cb-active-filters {
@@ -740,11 +709,6 @@
 
         var $searchInput = $('#cb-global-search');
         var $clearSearchBtn = $('#cb-clear-search');
-        var $repairStatusSelect = $('#cb-filter-repair-status');
-        var $dateFrom = $('#cb-date-from');
-        var $dateTo = $('#cb-date-to');
-        var $arcMin = $('#cb-arc-min');
-        var $arcMax = $('#cb-arc-max');
         var $skeleton = $('#cb-loading-skeleton');
         var $emptyState = $('#cb-empty-state');
         var $tableRegion = $('#cb-table-region');
@@ -752,12 +716,42 @@
         var $liveStatus = $('#cb-live-status');
         var $activeFilters = $('#cb-active-filters');
         var $filterChips = $('#cb-filter-chips');
+        var $filterRows = $('#cb-filter-rows');
+        var $addFilterBtn = $('#cb-add-filter');
+        var $exportBtn = $('#cb-export-btn');
 
-        $repairStatusSelect.select2({
-            placeholder: 'All Repair Statuses',
-            allowClear: true,
-            width: '100%'
+        // Metadata dari ColumnRegistry; operator dan pilihan tidak ditulis ulang di sini
+        var filterColumns = @json($filterColumns);
+        var columnByKey = {};
+        filterColumns.forEach(function (column) {
+            columnByKey[column.key] = column;
         });
+
+        var MAX_FILTER_ROWS = 20;
+        var NO_VALUE_OPERATORS = ['kosong', 'tidak kosong'];
+        var OR_OPERATORS = ['=', 'contain'];
+        var exportUrl = "{{ route('checkbook.export') }}";
+
+        // Filter yang sedang berlaku di grid; baris yang baru diketik masuk sesudah debounce
+        var appliedFilters = [];
+        var appliedSignature = '';
+        var rowSequence = 0;
+        var lastFilteredCount = null;
+
+        // Disusun dari parameter yang dikirim ke grid, supaya isi berkas sama dengan layar.
+        // columns + order wajib ikut: tanpanya Export selalu berurut CBID.
+        function updateExportLink(d) {
+            var order = d.order[0];
+            var columns = {};
+            columns[order.column] = { data: d.columns[order.column].data };
+
+            $exportBtn.attr('href', exportUrl + '?' + $.param({
+                filters: d.filters,
+                search: { value: d.search.value },
+                columns: columns,
+                order: [{ column: order.column, dir: order.dir }]
+            }));
+        }
 
         var t = $('#editable_table').DataTable({
             dom: "<'row mb-2'<'col-sm-6'l><'col-sm-6'>><'cb-table-inner't><'row mt-3 align-items-center'<'col-md-5 col-12'i><'col-md-7 col-12'p>>",
@@ -774,11 +768,8 @@
                 data: function (d) {
                     d.search = d.search || {};
                     d.search.value = $searchInput.val() || '';
-                    d.repair_status_ids = $repairStatusSelect.val() || [];
-                    d.check_in_from = $dateFrom.val() || '';
-                    d.check_in_to = $dateTo.val() || '';
-                    d.arc_min = $arcMin.val() || '';
-                    d.arc_max = $arcMax.val() || '';
+                    d.filters = appliedFilters;
+                    updateExportLink(d);
                 }
             },
             columns: col,
@@ -817,6 +808,11 @@
                 $resultCount.text('Showing ' + shown + ' of ' + filtered + ' matching records (filtered from ' + total + ')');
             }
 
+            if (lastFilteredCount !== null && filtered !== lastFilteredCount) {
+                $liveStatus.text(filtered + ' matching records');
+            }
+            lastFilteredCount = filtered;
+
             if (filtered === 0) {
                 $emptyState.prop('hidden', false);
                 $tableRegion.prop('hidden', true);
@@ -845,6 +841,193 @@
             btn.focus();
         });
 
+        function needsValue(operator) {
+            return NO_VALUE_OPERATORS.indexOf(operator) === -1;
+        }
+
+        function readRow($row) {
+            return {
+                column: $row.find('.cb-row-column').val() || '',
+                operator: $row.find('.cb-row-operator').val() || '',
+                value: $.trim($row.find('.cb-row-value').val() || '')
+            };
+        }
+
+        // Aturannya mengikuti CheckbookFilter::sanitize(): yang akan dibuang server tidak dikirim
+        function isComplete(filter) {
+            var column = columnByKey[filter.column];
+            if (!column || column.operators.indexOf(filter.operator) === -1) return false;
+            if (!needsValue(filter.operator)) return true;
+            if (column.type === 'date') return /^\d{4}-\d{2}-\d{2}$/.test(filter.value);
+            return filter.value !== '';
+        }
+
+        function collectFilters() {
+            return $filterRows.children().map(function () {
+                return readRow($(this));
+            }).get().filter(isComplete).map(function (filter) {
+                if (!needsValue(filter.operator)) filter.value = '';
+                return filter;
+            });
+        }
+
+        // Menyamakan appliedFilters dengan isi baris; false bila hasilnya tidak akan berubah
+        function commitFilters() {
+            var filters = collectFilters();
+            var signature = filters.map(function (f) { return JSON.stringify(f); }).sort().join();
+            var changed = signature !== appliedSignature;
+
+            appliedFilters = filters;
+            appliedSignature = signature;
+
+            return changed;
+        }
+
+        function buildValueControl($row) {
+            var $cell = $row.find('.cb-row-value-cell');
+            var column = columnByKey[$row.find('.cb-row-column').val()];
+            var operator = $row.find('.cb-row-operator').val();
+
+            $cell.find('select.cb-row-value').select2('destroy');
+            $cell.empty();
+
+            if (!column || !needsValue(operator)) return;
+
+            var id = 'cb-value-' + $row.data('row-id');
+            var label = 'Nilai untuk ' + column.label;
+
+            if (column.type !== 'list') {
+                var type = column.type === 'text' ? 'text' : column.type;
+                var $input = $('<input class="form-control form-control-sm cb-row-value">')
+                    .attr({ type: type, id: id, 'aria-label': label, autocomplete: 'off' });
+                if (type === 'number') $input.attr('step', 'any');
+                $cell.append($input);
+                return;
+            }
+
+            var $select = $('<select class="form-control form-control-sm cb-row-value"></select>').attr('id', id);
+            $select.append($('<option value=""></option>'));
+            column.choices.forEach(function (choice) {
+                $select.append($('<option></option>').val(choice).text(choice));
+            });
+            $cell.append($('<label class="cb-sr-only"></label>').attr({ id: id + '-label', 'for': id }).text(label), $select);
+            $select.select2({ placeholder: 'Pilih nilai', width: '100%' });
+
+            var $selection = $select.next().find('.select2-selection');
+            $selection.attr('aria-labelledby', id + '-label ' + $selection.attr('aria-labelledby'));
+        }
+
+        function resetOperators($row) {
+            var column = columnByKey[$row.find('.cb-row-column').val()];
+            var $operator = $row.find('.cb-row-operator').empty();
+
+            (column ? column.operators : []).forEach(function (operator) {
+                $operator.append($('<option></option>').val(operator).text(operator));
+            });
+
+            $operator.prop('disabled', !column)
+                .attr('aria-label', column ? 'Operator untuk ' + column.label : 'Operator');
+            $row.find('.cb-row-remove')
+                .attr('aria-label', column ? 'Hapus filter ' + column.label : 'Hapus filter');
+        }
+
+        // Baris sekolom dikumpulkan, yang digabung OR diletakkan berurutan di akhir kelompoknya,
+        // lalu penghubung "dan" / "atau" ditulis sesuai cara server menggabungkannya
+        function arrangeRows() {
+            var groups = [];
+            var groupByKey = {};
+            var blanks = [];
+
+            $filterRows.children().each(function () {
+                var filter = readRow($(this));
+                if (!filter.column) {
+                    blanks.push(this);
+                    return;
+                }
+                if (!groupByKey[filter.column]) {
+                    groupByKey[filter.column] = { and: [], or: [] };
+                    groups.push(groupByKey[filter.column]);
+                }
+                groupByKey[filter.column][OR_OPERATORS.indexOf(filter.operator) === -1 ? 'and' : 'or'].push(this);
+            });
+
+            var ordered = [];
+            var connectors = [];
+            var orRows = [];
+
+            groups.forEach(function (group) {
+                group.and.concat(group.or).forEach(function (row) {
+                    var orIndex = group.or.indexOf(row);
+                    connectors.push(ordered.length === 0 ? '' : (orIndex > 0 ? 'atau' : 'dan'));
+                    ordered.push(row);
+                    if (orIndex !== -1 && group.or.length > 1) orRows.push(row);
+                });
+            });
+            blanks.forEach(function (row) {
+                connectors.push('');
+                ordered.push(row);
+            });
+
+            var moved = $filterRows.children().get().some(function (row, i) {
+                return row !== ordered[i];
+            });
+            if (moved) {
+                var focused = document.activeElement;
+                $filterRows.append(ordered);
+                if (focused && $.contains($filterRows[0], focused)) focused.focus();
+            }
+
+            ordered.forEach(function (row, i) {
+                $(row).toggleClass('is-or', orRows.indexOf(row) !== -1)
+                    .children('.cb-connector').text(connectors[i]).prop('hidden', connectors[i] === '');
+            });
+
+            $addFilterBtn.prop('disabled', ordered.length >= MAX_FILTER_ROWS);
+        }
+
+        function addFilterRow() {
+            if ($filterRows.children().length >= MAX_FILTER_ROWS) return;
+
+            var $row = $(
+                '<div class="cb-filter-item">' +
+                    '<div class="cb-connector" hidden></div>' +
+                    '<div class="cb-filter-row">' +
+                        '<select class="form-control form-control-sm cb-row-column" aria-label="Kolom filter"></select>' +
+                        '<select class="form-control form-control-sm cb-row-operator"></select>' +
+                        '<div class="cb-row-value-cell"></div>' +
+                        '<button type="button" class="btn btn-outline-danger btn-sm cb-row-remove">&times;</button>' +
+                    '</div>' +
+                '</div>'
+            ).data('row-id', ++rowSequence);
+
+            var $column = $row.find('.cb-row-column').append($('<option value="">Pilih kolom</option>'));
+            filterColumns.forEach(function (column) {
+                $column.append($('<option></option>').val(column.key).text(column.label));
+            });
+
+            $filterRows.append($row);
+            resetOperators($row);
+            arrangeRows();
+            $column.trigger('focus');
+        }
+
+        function removeRows($rows) {
+            $rows.find('select.cb-row-value').select2('destroy');
+            $rows.remove();
+            arrangeRows();
+        }
+
+        function describeCondition(filter) {
+            switch (filter.operator) {
+                case '=': return filter.value;
+                case 'contain': return 'berisi "' + filter.value + '"';
+                case '<>': return 'bukan ' + filter.value;
+                case '>=': return '≥ ' + filter.value;
+                case '<=': return '≤ ' + filter.value;
+                default: return filter.operator;
+            }
+        }
+
         function renderActiveFilterChips() {
             var chips = [];
             var q = ($searchInput.val() || '').trim();
@@ -852,29 +1035,20 @@
                 chips.push({ key: 'search', label: 'Search: "' + q + '"' });
             }
 
-            var statuses = $repairStatusSelect.select2('data') || [];
-            if (statuses.length > 0) {
-                var names = statuses.map(function (s) { return s.text; }).join(', ');
-                chips.push({ key: 'status', label: 'Repair Status: ' + names });
-            }
-
-            var dFrom = $dateFrom.val();
-            var dTo = $dateTo.val();
-            if (dFrom || dTo) {
-                chips.push({ key: 'date', label: 'Check In: ' + (dFrom || '...') + ' to ' + (dTo || '...') });
-            }
-
-            var aMin = $arcMin.val();
-            var aMax = $arcMax.val();
-            if (aMin !== '' || aMax !== '') {
-                chips.push({ key: 'arc', label: 'Arc Count: ' + (aMin !== '' ? aMin : '0') + ' – ' + (aMax !== '' ? aMax : '∞') });
-            }
+            var conditions = {};
+            appliedFilters.forEach(function (filter) {
+                conditions[filter.column] = conditions[filter.column] || [];
+                conditions[filter.column].push(describeCondition(filter));
+            });
+            Object.keys(conditions).forEach(function (key) {
+                chips.push({ key: key, label: columnByKey[key].label + ': ' + conditions[key].join(', ') });
+            });
 
             $filterChips.empty();
             chips.forEach(function (chip) {
                 var $el = $('<span class="cb-chip"></span>').text(chip.label + ' ');
-                var $btn = $('<button type="button" class="cb-chip-remove" aria-label="Remove filter">&times;</button>')
-                    .attr('data-filter-key', chip.key);
+                var $btn = $('<button type="button" class="cb-chip-remove">&times;</button>')
+                    .attr({ 'data-filter-key': chip.key, 'aria-label': 'Remove filter ' + chip.label });
                 $el.append($btn);
                 $filterChips.append($el);
             });
@@ -884,9 +1058,48 @@
 
         function applyFiltersResetPage() {
             $clearSearchBtn.prop('hidden', ($searchInput.val() || '').length === 0);
+            commitFilters();
             renderActiveFilterChips();
             t.page(0).draw('page');
         }
+
+        // 300ms debounce; baris yang belum lengkap tidak mengubah apa pun, jadi tidak ada permintaan
+        var filterTimer = null;
+        function scheduleFilters() {
+            clearTimeout(filterTimer);
+            filterTimer = setTimeout(function () {
+                if (commitFilters()) {
+                    renderActiveFilterChips();
+                    t.page(0).draw('page');
+                }
+            }, 300);
+        }
+
+        $addFilterBtn.on('click', addFilterRow);
+
+        $filterRows.on('change', '.cb-row-column', function () {
+            var $row = $(this).closest('.cb-filter-item');
+            resetOperators($row);
+            buildValueControl($row);
+            arrangeRows();
+            scheduleFilters();
+        });
+
+        $filterRows.on('change', '.cb-row-operator', function () {
+            var $row = $(this).closest('.cb-filter-item');
+            var hasControl = $row.find('.cb-row-value').length > 0;
+            if (hasControl !== needsValue($(this).val())) buildValueControl($row);
+            arrangeRows();
+            scheduleFilters();
+        });
+
+        $filterRows.on('input change', '.cb-row-value', scheduleFilters);
+
+        $filterRows.on('click', '.cb-row-remove', function () {
+            removeRows($(this).closest('.cb-filter-item'));
+            $addFilterBtn.trigger('focus');
+            scheduleFilters();
+        });
 
         // 300ms Debounced Global Search
         var searchTimer = null;
@@ -904,32 +1117,25 @@
             applyFiltersResetPage();
         });
 
-        $repairStatusSelect.on('change', function () {
-            applyFiltersResetPage();
-        });
-
-        $dateFrom.add($dateTo).add($arcMin).add($arcMax).on('change', function () {
-            applyFiltersResetPage();
-        });
-
         // Remove individual chip
         $filterChips.on('click', '.cb-chip-remove', function () {
             var key = $(this).data('filter-key');
-            if (key === 'search') $searchInput.val('');
-            if (key === 'status') $repairStatusSelect.val(null).trigger('change.select2');
-            if (key === 'date') { $dateFrom.val(''); $dateTo.val(''); }
-            if (key === 'arc') { $arcMin.val(''); $arcMax.val(''); }
+            if (key === 'search') {
+                clearTimeout(searchTimer);
+                $searchInput.val('');
+            } else {
+                removeRows($filterRows.children().filter(function () {
+                    return readRow($(this)).column === key;
+                }));
+            }
             applyFiltersResetPage();
         });
 
         function resetAllFilters() {
             clearTimeout(searchTimer);
+            clearTimeout(filterTimer);
             $searchInput.val('');
-            $repairStatusSelect.val(null).trigger('change.select2');
-            $dateFrom.val('');
-            $dateTo.val('');
-            $arcMin.val('');
-            $arcMax.val('');
+            removeRows($filterRows.children());
             applyFiltersResetPage();
         }
 
