@@ -357,16 +357,13 @@ class CheckbookController extends Controller
         $columnKey = $columnNameArr[$columnIndex]['data'] ?? 'id';
         $columnSortOrder = strtolower($orderArr[0]['dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
 
-        $searchArr = $request->get('search', []);
-        $searchValue = trim((string) ($searchArr['value'] ?? ''));
-
         $wostatus = WorkOrderStatus::all();
         $wsstatus = WarrantyStatus::all();
         $crstatus = RepairStatus::all();
 
         $totalRecords = CheckBook::count();
 
-        $query = $this->buildCheckbookListQuery($request, $searchValue);
+        $query = CheckbookQuery::filtered($request->input('filters'), $this->searchValue($request));
         $totalRecordswithFilter = (clone $query)->count();
 
         $this->applyCheckbookSorting($query, $columnKey, $columnSortOrder);
@@ -519,58 +516,12 @@ class CheckbookController extends Controller
         ]);
     }
 
-    /**
-     * Build the base CheckBook query with grouped global search and column filters.
-     */
-    private function buildCheckbookListQuery(Request $request, string $searchValue)
+    /** Kata pencarian global; bentuk yang tidak wajar dianggap tanpa pencarian. */
+    private function searchValue(Request $request): string
     {
-        $query = CheckbookQuery::base();
+        $value = $request->input('search.value');
 
-        if ($searchValue !== '') {
-            $like = '%' . mb_strtolower($searchValue, 'UTF-8') . '%';
-            $searchableColumns = ColumnRegistry::searchableExpressions();
-
-            $query->where(function ($q) use ($searchableColumns, $like) {
-                foreach ($searchableColumns as $idx => $col) {
-                    $method = $idx === 0 ? 'whereRaw' : 'orWhereRaw';
-                    $q->{$method}("LOWER(COALESCE({$col}, '')) LIKE ?", [$like]);
-                }
-            });
-        }
-
-        // Column A: Repair Status multi-select
-        $repairStatusIds = array_values(array_filter(
-            array_map('intval', (array) $request->input('repair_status_ids', [])),
-            function ($v) {
-                return $v > 0;
-            }
-        ));
-        if (! empty($repairStatusIds)) {
-            $query->whereIn('check_books.repair_status_id', $repairStatusIds);
-        }
-
-        // Column B: Check In Date range (supports 'dd-MMM-YYYY' and 'YYYY-MM-DD')
-        $dateExpr = CheckbookFilter::ekspresiTanggal(ColumnRegistry::sqlExpression('check_in_date'));
-        $checkInFrom = trim((string) $request->input('check_in_from', ''));
-        $checkInTo = trim((string) $request->input('check_in_to', ''));
-        if ($checkInFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $checkInFrom)) {
-            $query->whereRaw("{$dateExpr} >= ?", [$checkInFrom]);
-        }
-        if ($checkInTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $checkInTo)) {
-            $query->whereRaw("{$dateExpr} <= ?", [$checkInTo]);
-        }
-
-        // Column C: Arc Count Splicer numeric min/max range
-        $arcMin = trim((string) $request->input('arc_min', ''));
-        $arcMax = trim((string) $request->input('arc_max', ''));
-        if ($arcMin !== '' && is_numeric($arcMin)) {
-            $query->whereRaw("check_books.arccountsplicer REGEXP '^[0-9]+([.][0-9]+)?$' AND CAST(check_books.arccountsplicer AS DECIMAL(15,2)) >= ?", [(float) $arcMin]);
-        }
-        if ($arcMax !== '' && is_numeric($arcMax)) {
-            $query->whereRaw("check_books.arccountsplicer REGEXP '^[0-9]+([.][0-9]+)?$' AND CAST(check_books.arccountsplicer AS DECIMAL(15,2)) <= ?", [(float) $arcMax]);
-        }
-
-        return $query;
+        return is_scalar($value) ? trim((string) $value) : '';
     }
 
     /**

@@ -61,7 +61,7 @@ class CheckbookSortSearchTest extends TestCase
         DB::statement("SET SESSION sql_mode = ''");
 
         try {
-            $hasil = $this->daftar(['check_in_to' => '2021-01-01']);
+            $hasil = $this->daftar(['filters' => [['column' => 'check_in_date', 'operator' => '<=', 'value' => '2021-01-01']]]);
         } finally {
             DB::statement('SET SESSION sql_mode = ?', [$semula]);
         }

@@ -19,11 +19,14 @@ class CheckbookFilter
 
     private const OPERATOR_TANPA_NILAI = ['kosong', 'tidak kosong'];
 
+    private const BATAS_BARIS = 20;
+
     // modifier D: tanpa itu '$' masih menerima baris baru di ujung nilai
     private const POLA_TANGGAL = '/^\d{4}-\d{2}-\d{2}$/D';
 
     /**
-     * Membuang baris cacat tanpa menggagalkan permintaan.
+     * Membuang baris cacat tanpa menggagalkan permintaan. Kolom di luar registry
+     * ikut dibuang, dan hanya BATAS_BARIS baris pertama yang dikirim yang dibaca.
      *
      * @param mixed $raw masukan mentah dari request
      */
@@ -35,7 +38,7 @@ class CheckbookFilter
 
         $filters = [];
 
-        foreach ($raw as $baris) {
+        foreach (array_slice($raw, 0, self::BATAS_BARIS) as $baris) {
             if (! is_array($baris)) {
                 continue;
             }
@@ -50,24 +53,24 @@ class CheckbookFilter
             }
 
             $value = (string) $value;
+            $tanpaNilai = in_array($operator, self::OPERATOR_TANPA_NILAI, true);
 
-            if ($value === '' && ! in_array($operator, self::OPERATOR_TANPA_NILAI, true)) {
+            if ($value === '' && ! $tanpaNilai) {
                 continue;
             }
 
-            if (ColumnRegistry::has($column) && ! in_array($operator, ColumnRegistry::operators($column), true)) {
+            // has() dulu: accessor registry melempar pada kunci tak dikenal
+            if (! ColumnRegistry::has($column) || ! in_array($operator, ColumnRegistry::operators($column), true)) {
                 continue;
             }
 
-            if (ColumnRegistry::has($column) && ColumnRegistry::type($column) === 'date'
-                && ! in_array($operator, self::OPERATOR_TANPA_NILAI, true)
-                && ! preg_match(self::POLA_TANGGAL, $value)) {
+            $type = ColumnRegistry::type($column);
+
+            if ($type === 'date' && ! $tanpaNilai && ! preg_match(self::POLA_TANGGAL, $value)) {
                 continue;
             }
 
-            if (ColumnRegistry::has($column) && ColumnRegistry::type($column) === 'number'
-                && ! in_array($operator, self::OPERATOR_TANPA_NILAI, true)
-                && ! is_numeric($value)) {
+            if ($type === 'number' && ! $tanpaNilai && ! is_numeric($value)) {
                 continue;
             }
 

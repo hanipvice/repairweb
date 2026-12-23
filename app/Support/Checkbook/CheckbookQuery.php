@@ -8,6 +8,33 @@ use Illuminate\Database\Eloquent\Builder;
 class CheckbookQuery
 {
     /**
+     * Satu-satunya jalur penyaringan grid Check Book dan Export: query dasar,
+     * pencarian global, lalu filter tersusun, semuanya digabung AND.
+     *
+     * @param mixed $rawFilters masukan mentah dari request; disaring di sini
+     */
+    public static function filtered($rawFilters, string $search): Builder
+    {
+        $query = self::base();
+
+        if ($search !== '') {
+            $like = '%' . mb_strtolower($search, 'UTF-8') . '%';
+            $searchableColumns = ColumnRegistry::searchableExpressions();
+
+            $query->where(function ($q) use ($searchableColumns, $like) {
+                foreach ($searchableColumns as $idx => $col) {
+                    $method = $idx === 0 ? 'whereRaw' : 'orWhereRaw';
+                    $q->{$method}("LOWER(COALESCE({$col}, '')) LIKE ?", [$like]);
+                }
+            });
+        }
+
+        CheckbookFilter::apply($query, CheckbookFilter::sanitize($rawFilters));
+
+        return $query;
+    }
+
+    /**
      * Gabungan join bersama untuk grid Check Book dan Export. Tanpa penyaring,
      * urutan, maupun pilihan kolom; itu urusan pemanggil.
      */

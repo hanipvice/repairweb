@@ -24,7 +24,7 @@ class CheckbookListArcRangeTest extends TestCase
         $this->siapkan();
 
         // CAST('1 5') = 1, jadi lolos >= 1 bila penjaganya longgar
-        $hasil = $this->daftar(['arc_min' => '1']);
+        $hasil = $this->daftar(['filters' => [['column' => 'arccountsplicer', 'operator' => '>=', 'value' => '1']]]);
 
         $this->assertContains($this->ids['arc_9'], $hasil);
         $this->assertContains($this->ids['arc_100'], $hasil);
@@ -35,7 +35,7 @@ class CheckbookListArcRangeTest extends TestCase
     {
         $this->siapkan();
 
-        $hasil = $this->daftar(['arc_max' => '10']);
+        $hasil = $this->daftar(['filters' => [['column' => 'arccountsplicer', 'operator' => '<=', 'value' => '10']]]);
 
         $this->assertSame([$this->ids['arc_9']], $hasil);
     }
