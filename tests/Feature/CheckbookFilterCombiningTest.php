@@ -42,7 +42,7 @@ class CheckbookFilterCombiningTest extends TestCase
         $this->assertHasil(['arc_100'], [
             $this->baris('arccountsplicer', '=', '9'),
             $this->baris('arccountsplicer', '=', '100'),
-            $this->baris('id', '=', '1005'),
+            $this->baris('id', '=', (string) $this->ids['arc_100']),
         ]);
     }
 

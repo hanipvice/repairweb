@@ -123,8 +123,7 @@ class CheckbookFilter
                 break;
 
             case 'number':
-                // hanya 'id' (CBID) yang kolomnya memang integer; angka lain disimpan sebagai teks
-                [$sql, $bindings] = self::syaratAngka(ColumnRegistry::sqlExpression($column), $filter, $column !== 'id');
+                [$sql, $bindings] = self::syaratAngka($column, $filter);
                 break;
 
             default:
@@ -203,13 +202,14 @@ class CheckbookFilter
      *
      * @return array [potongan SQL tanpa kurung luar, bindings]
      */
-    private static function syaratAngka(string $expr, array $filter, bool $tersimpanTeks): array
+    private static function syaratAngka(string $column, array $filter): array
     {
+        $expr = ColumnRegistry::sqlExpression($column);
         $angka = $expr;
         $kosong = "{$expr} IS NULL";
         $terisi = "{$expr} IS NOT NULL";
 
-        if ($tersimpanTeks) {
+        if (ColumnRegistry::storedAsText($column)) {
             // '[.]', bukan '\.': literal string MySQL membuang '\' sehingga titik cocok dengan apa pun
             $angka = "{$expr} REGEXP '^[0-9]+([.][0-9]+)?$' AND CAST({$expr} AS DECIMAL(15,2))";
             $kosong = "{$expr} IS NULL OR TRIM({$expr}) = ''";

@@ -19,9 +19,13 @@ class ColumnRegistry
         'number' => ['=', '<=', '>=', '<>', 'kosong', 'tidak kosong'],
     ];
 
-    /** 'search' hanya diisi bila pencarian global memakai ekspresi lain. */
+    /**
+     * 'search' hanya diisi bila pencarian global memakai ekspresi lain.
+     * 'stored_as_text' wajib untuk tipe number: true bila kolom databasenya teks,
+     * sehingga filter harus menjaganya dengan REGEXP dan CAST.
+     */
     private const COLUMNS = [
-        'id' => ['label' => 'CBID', 'expr' => 'check_books.checkbook_id', 'type' => 'number', 'search' => 'CAST(check_books.checkbook_id AS CHAR)'],
+        'id' => ['label' => 'CBID', 'expr' => 'check_books.checkbook_id', 'type' => 'number', 'stored_as_text' => false, 'search' => 'CAST(check_books.checkbook_id AS CHAR)'],
         'check_in_date' => ['label' => 'Check In Date', 'expr' => 'check_books.check_in_date', 'type' => 'date'],
         'mitra' => ['label' => 'Mitra', 'expr' => 'allproduct.MITRA', 'type' => 'text'],
         'serialnumber' => ['label' => 'Serial Number', 'expr' => 'allproduct.`Serial Number`', 'type' => 'text'],
@@ -35,7 +39,7 @@ class ColumnRegistry
         'pic_no' => ['label' => 'PIC Mobile No', 'expr' => 'check_books.pic_no', 'type' => 'text'],
         'problem_desc' => ['label' => 'Problem Description', 'expr' => 'check_books.problem_desc', 'type' => 'text'],
         'action_plan' => ['label' => 'Action Plan', 'expr' => 'check_books.action_plan', 'type' => 'text'],
-        'arccountsplicer' => ['label' => 'Arc Count Splicer', 'expr' => 'check_books.arccountsplicer', 'type' => 'number'],
+        'arccountsplicer' => ['label' => 'Arc Count Splicer', 'expr' => 'check_books.arccountsplicer', 'type' => 'number', 'stored_as_text' => true],
         'category' => ['label' => 'Repair Category', 'expr' => 'repair_categories.category', 'type' => 'list'],
         'target_date_completion' => ['label' => 'Target Date of Completion', 'expr' => 'check_books.target_date_completion', 'type' => 'date'],
         'date_departure' => ['label' => 'Date of Departure to Principal', 'expr' => 'check_books.date_departure', 'type' => 'date'],
@@ -67,6 +71,12 @@ class ColumnRegistry
     public static function type(string $key): string
     {
         return self::definition($key)['type'];
+    }
+
+    /** Hanya untuk kolom number; entri tanpa penanda sengaja gagal, bukan ditebak. */
+    public static function storedAsText(string $key): bool
+    {
+        return self::definition($key)['stored_as_text'];
     }
 
     public static function sqlExpression(string $key): string

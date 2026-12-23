@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Support\Checkbook\CheckbookFilter;
 use App\Support\Checkbook\CheckbookQuery;
+use App\Support\Checkbook\ColumnRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\SeedsCheckbookFixture;
@@ -112,6 +113,32 @@ class CheckbookFilterNumberTest extends TestCase
         $this->assertStringNotContainsString('CAST', $query->toSql());
     }
 
+    public function test_kolom_angka_integer_tidak_memakai_regexp_maupun_cast()
+    {
+        foreach ($this->kolomAngka(false) as $column) {
+            foreach (ColumnRegistry::operators($column) as $operator) {
+                $sql = $this->sqlFilter($column, $operator);
+
+                $this->assertStringContainsString(ColumnRegistry::sqlExpression($column), $sql);
+                $this->assertStringNotContainsString('REGEXP', $sql, "{$column} {$operator}");
+                $this->assertStringNotContainsString('CAST', $sql, "{$column} {$operator}");
+                $this->assertStringNotContainsString('TRIM', $sql, "{$column} {$operator}");
+            }
+        }
+    }
+
+    public function test_kolom_angka_tersimpan_teks_memakai_regexp_dan_cast()
+    {
+        foreach ($this->kolomAngka(true) as $column) {
+            foreach (['=', '<=', '>=', '<>'] as $operator) {
+                $sql = $this->sqlFilter($column, $operator);
+
+                $this->assertStringContainsString(ColumnRegistry::sqlExpression($column) . ' REGEXP', $sql, "{$column} {$operator}");
+                $this->assertStringContainsString('CAST(' . ColumnRegistry::sqlExpression($column), $sql, "{$column} {$operator}");
+            }
+        }
+    }
+
     public function test_sanitize_membuang_nilai_bukan_angka()
     {
         $sah = [
@@ -126,6 +153,27 @@ class CheckbookFilterNumberTest extends TestCase
             $this->baris('=', '12abc'),
             ['column' => 'id', 'operator' => '=', 'value' => '1001x'],
         ])));
+    }
+
+    /** @return array kunci kolom angka menurut registry; tidak boleh kosong agar test tidak lulus hampa */
+    private function kolomAngka(bool $tersimpanTeks): array
+    {
+        $kolom = array_filter(array_keys(ColumnRegistry::all()), function ($column) use ($tersimpanTeks) {
+            return ColumnRegistry::type($column) === 'number'
+                && ColumnRegistry::storedAsText($column) === $tersimpanTeks;
+        });
+
+        $this->assertNotEmpty($kolom);
+
+        return $kolom;
+    }
+
+    private function sqlFilter(string $column, string $operator): string
+    {
+        $query = CheckbookQuery::base();
+        CheckbookFilter::apply($query, [['column' => $column, 'operator' => $operator, 'value' => '1']]);
+
+        return $query->toSql();
     }
 
     private function baris(string $operator, string $value): array
