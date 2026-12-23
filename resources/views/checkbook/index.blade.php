@@ -28,6 +28,17 @@
 
         {{-- Single Global Search & Column Filters --}}
         <section class="cb-filter-panel" aria-label="Search and filter checkbook records">
+            {{-- Kepala panel tetap tampil saat diciutkan: di sinilah tanda bahwa grid sedang tersaring --}}
+            <div class="cb-panel-header">
+                <button type="button" id="cb-panel-toggle" class="cb-panel-toggle"
+                    aria-expanded="true" aria-controls="cb-panel-body" aria-describedby="cb-panel-summary">
+                    <i class="fas fa-chevron-up" aria-hidden="true"></i>
+                    <span>Search &amp; Filter</span>
+                </button>
+                <span id="cb-panel-summary" class="cb-panel-summary"></span>
+            </div>
+
+            <div id="cb-panel-body" class="cb-panel-body">
             <div class="cb-search-row">
                 <label for="cb-global-search" class="cb-sr-only">Search all checkbook columns</label>
                 <div class="cb-search-input-wrap">
@@ -63,6 +74,7 @@
                 <button type="button" id="cb-reset-filters" class="btn btn-link btn-sm text-danger p-0 ml-auto">
                     <i class="fas fa-undo mr-1" aria-hidden="true"></i> Reset filters
                 </button>
+            </div>
             </div>
         </section>
 
@@ -275,6 +287,50 @@
         border-radius: 0.375rem;
         padding: 0.875rem;
         margin-bottom: 1rem;
+    }
+
+    .cb-panel-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem 0.75rem;
+    }
+
+    .cb-panel-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 32px;
+        padding: 0 0.25rem;
+        background: transparent;
+        border: 0;
+        font-weight: 700;
+        color: #0f172a;
+        cursor: pointer;
+    }
+
+    .cb-panel-toggle:focus-visible {
+        outline: 2px solid #2563eb;
+        outline-offset: 2px;
+    }
+
+    .cb-panel-summary {
+        flex: 1 1 200px;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 0.8rem;
+        color: #64748b;
+    }
+
+    .cb-panel-summary.is-filtered {
+        color: #0369a1;
+        font-weight: 600;
+    }
+
+    .cb-panel-body {
+        margin-top: 0.75rem;
     }
 
     .cb-search-row {
@@ -720,6 +776,10 @@
         var $filterRows = $('#cb-filter-rows');
         var $addFilterBtn = $('#cb-add-filter');
         var $exportBtn = $('#cb-export-btn');
+        var $panelToggle = $('#cb-panel-toggle');
+        var $panelBody = $('#cb-panel-body');
+        var $panelSummary = $('#cb-panel-summary');
+        var PANEL_STORAGE_KEY = 'cb-filter-panel-collapsed';
 
         // Metadata dari ColumnRegistry; operator dan pilihan tidak ditulis ulang di sini
         var filterColumns = @json($filterColumns);
@@ -1055,7 +1115,45 @@
             });
 
             $activeFilters.prop('hidden', chips.length === 0);
+            renderPanelSummary(chips);
         }
+
+        // Jumlah ditulis paling depan supaya tidak ikut terpotong oleh ellipsis
+        function renderPanelSummary(chips) {
+            var parts = [];
+            if (appliedFilters.length) parts.push(appliedFilters.length + ' filter');
+            if (chips.length && chips[0].key === 'search') parts.push('pencarian');
+
+            var text = 'Tidak ada filter aktif';
+            if (parts.length) {
+                text = 'Tabel tersaring (' + parts.join(' + ') + '): ' +
+                    chips.map(function (chip) { return chip.label; }).join(' · ');
+            }
+
+            $panelSummary.text(text).attr('title', text).toggleClass('is-filtered', parts.length > 0);
+        }
+
+        function setPanelCollapsed(collapsed) {
+            $panelBody.prop('hidden', collapsed);
+            $panelToggle.attr('aria-expanded', String(!collapsed))
+                .find('i').toggleClass('fa-chevron-up', !collapsed).toggleClass('fa-chevron-down', collapsed);
+        }
+
+        // localStorage bisa melempar (penyimpanan diblokir); panel tetap harus berfungsi
+        var panelCollapsed = false;
+        try {
+            panelCollapsed = window.localStorage.getItem(PANEL_STORAGE_KEY) === '1';
+        } catch (e) {}
+        setPanelCollapsed(panelCollapsed);
+        renderActiveFilterChips();
+
+        $panelToggle.on('click', function () {
+            var collapsed = !$panelBody.prop('hidden');
+            setPanelCollapsed(collapsed);
+            try {
+                window.localStorage.setItem(PANEL_STORAGE_KEY, collapsed ? '1' : '0');
+            } catch (e) {}
+        });
 
         function applyFiltersResetPage() {
             $clearSearchBtn.prop('hidden', ($searchInput.val() || '').length === 0);
