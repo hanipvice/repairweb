@@ -503,6 +503,7 @@
 
     .cb-table thead th.cb-sticky-1,
     .cb-table thead th.cb-sticky-2 {
+        position: sticky;
         z-index: 5;
         background: #f8fafc;
     }
