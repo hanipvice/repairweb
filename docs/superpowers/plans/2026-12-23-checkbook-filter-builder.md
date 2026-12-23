@@ -588,7 +588,11 @@ Expected: FAIL.
 
 - [ ] **Step 4: Implementasi cabang `number` dan pengelompokan**
 
-Angka: penjaga `REGEXP '^[0-9]+(\.[0-9]+)?$'` sebelum `CAST(... AS DECIMAL(15,2))` persis seperti §7.4; `id` dibandingkan langsung sebagai `bigint` tanpa REGEXP dan `CAST`.
+Angka: penjaga `REGEXP '^[0-9]+([.][0-9]+)?$'` sebelum `CAST(... AS DECIMAL(15,2))` persis seperti §7.4; `id` dibandingkan langsung sebagai `bigint` tanpa REGEXP dan `CAST`.
+
+> **RULING T6-A (2026-12-23, saat pelaksanaan) — pola REGEXP memakai `[.]`, bukan `\.`.**
+> Sebagai **literal di dalam string SQL**, MySQL mem-parse `'^[0-9]+(\.[0-9]+)?$'` menjadi `^[0-9]+(.[0-9]+)?$`: backslash-nya dibuang dan titik telanjang cocok dengan karakter apa pun. Terukur: `1a5`, `1-5`, `1 5`, dan `1x5` semuanya lolos sebagai "angka", lalu `CAST` menjadikannya `1`. Bentuk `[.]` menolak keempatnya. Catatan penting: bila polanya **di-bind sebagai parameter**, bug ini tidak muncul — jadi menguji lewat binding akan keliru menyimpulkan tidak ada masalah. Dampak produksi saat ini **nol baris** (dari 2.044: 1.812 NULL, 231 angka sah), jadi ini bug laten, bukan aktif. `CheckbookController.php` baris 592, 595, dan 640 ikut diperbaiki.
+
 
 Pengelompokan: kelompokkan baris per kolom; dalam tiap kolom pisahkan operator OR (`=`, `contain`) dari operator AND (`<=`, `>=`, `<>`, `kosong`, `tidak kosong`); kelompok OR jadi satu `where(function ($q) { ... orWhere ... })`; kelompok AND dirangkai langsung; seluruh kelompok dirangkai AND.
 

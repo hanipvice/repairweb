@@ -124,7 +124,10 @@ terduplikasi di **tiga** tempat:
   `NULLIF(COALESCE(STR_TO_DATE(col, '%d-%b-%Y'), STR_TO_DATE(col, '%Y-%m-%d')), '0000-00-00')`
   *(pembungkus `NULLIF` ditambahkan saat pelaksanaan — **RULING T5-A**: tanpa itu, tanggal kosong jadi `'0000-00-00'` di bawah `sql_mode` longgar dan lolos filter rentang.)*
   untuk rentang tanggal, dan
-  `col REGEXP '^[0-9]+(\.[0-9]+)?$' AND CAST(col AS DECIMAL(15,2))`
+  `col REGEXP '^[0-9]+([.][0-9]+)?$' AND CAST(col AS DECIMAL(15,2))`
+
+*(Pola memakai `[.]` dan bukan `\.` — **RULING T6-A**: sebagai literal di dalam string SQL, MySQL membuang backslash-nya sehingga titik telanjang cocok dengan karakter apa pun, dan `1a5`, `1-5`, `1 5`, `1x5` lolos sebagai angka. Bug ini **tidak muncul** bila polanya di-bind sebagai parameter.)*
+
   untuk Arc Count.
 - `applyCheckbookSorting()` memakai ekspresi yang sama persis untuk
   pengurutan, dengan peta kolom tersendiri.
@@ -466,9 +469,9 @@ konsisten dengan perlakuan `text`.
 **`number`** — jaga dengan REGEXP sebelum `CAST`, seperti sekarang:
 
 ```
-=, <=, >=    : <expr> REGEXP '^[0-9]+(\.[0-9]+)?$'
+=, <=, >=    : <expr> REGEXP '^[0-9]+([.][0-9]+)?$'
                AND CAST(<expr> AS DECIMAL(15,2)) <op> ?
-<>           : <expr> REGEXP '^[0-9]+(\.[0-9]+)?$'
+<>           : <expr> REGEXP '^[0-9]+([.][0-9]+)?$'
                AND CAST(<expr> AS DECIMAL(15,2)) <> ?
 kosong       : <expr> IS NULL OR TRIM(<expr>) = ''
 tidak kosong : <expr> IS NOT NULL AND TRIM(<expr>) <> ''
