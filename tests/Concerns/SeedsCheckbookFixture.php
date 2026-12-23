@@ -87,6 +87,10 @@ trait SeedsCheckbookFixture
         return $this->ids = $ids;
     }
 
+    /**
+     * Hanya memanggil apply(), TIDAK sanitize(): $filters harus sudah bersih. Test yang
+     * menguji masukan cacat memanggil CheckbookFilter::sanitize() sendiri.
+     */
     protected function jalankanFilter(array $filters): array
     {
         $query = CheckbookQuery::base();

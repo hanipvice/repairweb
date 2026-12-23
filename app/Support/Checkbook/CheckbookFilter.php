@@ -155,14 +155,15 @@ class CheckbookFilter
 
     /**
      * Kolom tanggal bertipe text, jadi harus diubah dulu: urutan huruf bukan urutan
-     * waktu. Yang kosong atau tak terbaca menjadi NULL (di bawah strict mode MySQL),
+     * waktu. Yang kosong atau tak terbaca menjadi NULL,
      * sehingga tidak lolos perbandingan apa pun dan terhitung 'kosong'.
      *
      * @return array [potongan SQL tanpa kurung luar, bindings]
      */
     private static function syaratTanggal(string $expr, array $filter): array
     {
-        $tanggal = "COALESCE(STR_TO_DATE({$expr}, '%d-%b-%Y'), STR_TO_DATE({$expr}, '%Y-%m-%d'))";
+        // NULLIF: tanpa strict mode, STR_TO_DATE('') menghasilkan '0000-00-00', bukan NULL
+        $tanggal = "NULLIF(COALESCE(STR_TO_DATE({$expr}, '%d-%b-%Y'), STR_TO_DATE({$expr}, '%Y-%m-%d')), '0000-00-00')";
 
         switch ($filter['operator']) {
             case '=':

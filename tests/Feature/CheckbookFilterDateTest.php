@@ -140,6 +140,46 @@ class CheckbookFilterDateTest extends TestCase
         ])));
     }
 
+    public function test_tanggal_kosong_tetap_tersingkir_tanpa_strict_mode()
+    {
+        // tanpa NO_ZERO_DATE, STR_TO_DATE('') menghasilkan '0000-00-00', bukan NULL
+        $this->ubah('arc_9', '   ');
+        $semula = DB::selectOne('SELECT @@SESSION.sql_mode AS mode')->mode;
+        DB::statement("SET SESSION sql_mode = ''");
+
+        try {
+            $this->assertHasil(
+                $this->semuaKecuali(['tanggal_kosong', 'arc_9']),
+                [$this->baris('<=', '9999-12-31')]
+            );
+            $this->assertHasil(['tanggal_kosong', 'arc_9'], [$this->baris('kosong', '')]);
+        } finally {
+            DB::statement('SET SESSION sql_mode = ?', [$semula]);
+        }
+    }
+
+    public function test_nilai_tanggal_mustahil_dibandingkan_menurut_urutan_tahun_bulan_hari()
+    {
+        // lolos pola ISO; MySQL tidak menolaknya, melainkan menempatkannya setelah 29 Februari
+        $this->ubah('arc_9', '29-Feb-2024');
+        $this->ubah('arc_100', '01-Mar-2024');
+
+        $filter = CheckbookFilter::sanitize([$this->baris('=', '2024-02-31')]);
+
+        $this->assertSame([$this->baris('=', '2024-02-31')], $filter);
+        $this->assertHasil([], $filter);
+        $this->assertHasil(
+            $this->semuaKecuali(['tanggal_kosong', 'tanggal_baru', 'arc_100']),
+            [$this->baris('<=', '2024-02-31')]
+        );
+        $this->assertHasil(['arc_100', 'tanggal_baru'], [$this->baris('>=', '2024-02-31')]);
+        $this->assertHasil($this->semuaKecuali(['tanggal_kosong']), [$this->baris('<>', '2024-02-31')]);
+
+        // bulan 13 jatuh setelah seluruh tahun itu
+        $this->assertHasil($this->semuaKecuali(['tanggal_kosong']), [$this->baris('<=', '2024-13-01')]);
+        $this->assertHasil([], [$this->baris('>=', '2024-13-01')]);
+    }
+
     private function baris(string $operator, string $value): array
     {
         return ['column' => 'check_in_date', 'operator' => $operator, 'value' => $value];
