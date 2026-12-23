@@ -560,6 +560,8 @@
     .cb-table thead th.cb-sticky-1,
     .cb-table thead th.cb-sticky-2 {
         position: sticky;
+        /* sticky hanya horizontal: top:0 membuat dua sel ini turun 22px karena margin-top -35px pada wrapper */
+        top: auto;
         z-index: 5;
         background: #f8fafc;
     }
