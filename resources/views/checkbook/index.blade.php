@@ -474,13 +474,18 @@
     }
 
     .cb-table thead th {
-        /* Jangan hidupkan kelengketan vertikal di sini tanpa mengukur ulang:
-           `.dataTables_wrapper` membawa margin-top -35px, sehingga sel header
-           yang melekat vertikal jatuh 22px dan tepi bawahnya menimpa baris
-           pertama. Terukur dan diperbaiki di e4e2af5 (RULING T12-A) dengan
-           `top: auto` pada .cb-sticky-1/.cb-sticky-2 di bawah. */
-        position: sticky;
-        inset-block-start: 0;
+        /* Header TIDAK PERNAH lengket vertikal. `.dataTables_wrapper` membawa
+           margin-top -35px, sehingga sel header yang melekat vertikal jatuh
+           22px dan menimpa baris pertama.
+
+           Jangan kembalikan ke `position: sticky` dengan alasan "toh ditimpa
+           DataTables": CSS DataTables hanya memaksa position:relative pada
+           .sorting/.sorting_asc/.sorting_desc (plus dua varian _disabled
+           berakhiran asc/desc) — kelas .sorting_disabled pada kolom
+           non-sortir TIDAK ada di daftar itu, jadi Action dan Repair Service
+           tetap memakai aturan ini. Terukur di RULING T12-A (e4e2af5, dua
+           kolom kiri) dan RULING T15-A (kolom Repair Service turun 22px). */
+        position: relative;
         z-index: 3;
         background: #f8fafc;
         vertical-align: middle;
@@ -565,7 +570,7 @@
     .cb-table thead th.cb-sticky-1,
     .cb-table thead th.cb-sticky-2 {
         position: sticky;
-        /* sticky hanya horizontal: top:0 membuat dua sel ini turun 22px karena margin-top -35px pada wrapper */
+        /* sticky hanya horizontal; `top: auto` eksplisit sebagai penjaga */
         top: auto;
         z-index: 5;
         background: #f8fafc;
