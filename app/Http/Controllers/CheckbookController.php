@@ -15,7 +15,9 @@ use App\Models\WorkOrder;
 use App\Models\WorkOrderStatus;
 use App\Models\WarrantyStatus;
 use App\Models\PaymentStatus;
+use App\Support\Checkbook\CheckbookFilter;
 use App\Support\Checkbook\CheckbookQuery;
+use App\Support\Checkbook\ColumnRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon ;
 use Maatwebsite\Excel\Facades\Excel;
@@ -526,34 +528,7 @@ class CheckbookController extends Controller
 
         if ($searchValue !== '') {
             $like = '%' . mb_strtolower($searchValue, 'UTF-8') . '%';
-            $searchableColumns = [
-                'CAST(check_books.checkbook_id AS CHAR)',
-                'check_books.check_in_date',
-                'allproduct.MITRA',
-                'allproduct.`Serial Number`',
-                'offcb.staff_name',
-                'ws.status',
-                'check_books.battery_sn',
-                'check_books.adaptors',
-                'check_books.others',
-                'offsales.staff_name',
-                'check_books.pic_name',
-                'check_books.pic_no',
-                'check_books.problem_desc',
-                'check_books.action_plan',
-                'check_books.arccountsplicer',
-                'repair_categories.category',
-                'check_books.target_date_completion',
-                'check_books.date_departure',
-                'check_books.date_arrival',
-                'check_books.proggress_remark',
-                'check_books.actual_date_completion',
-                'check_books.check_out_date',
-                'check_books.work_order_approved_date',
-                'repair_statuses.status',
-                'payment_statuses.status',
-                'work_order_statuses.status',
-            ];
+            $searchableColumns = ColumnRegistry::searchableExpressions();
 
             $query->where(function ($q) use ($searchableColumns, $like) {
                 foreach ($searchableColumns as $idx => $col) {
@@ -575,7 +550,7 @@ class CheckbookController extends Controller
         }
 
         // Column B: Check In Date range (supports 'dd-MMM-YYYY' and 'YYYY-MM-DD')
-        $dateExpr = "COALESCE(STR_TO_DATE(check_books.check_in_date, '%d-%b-%Y'), STR_TO_DATE(check_books.check_in_date, '%Y-%m-%d'))";
+        $dateExpr = CheckbookFilter::ekspresiTanggal(ColumnRegistry::sqlExpression('check_in_date'));
         $checkInFrom = trim((string) $request->input('check_in_from', ''));
         $checkInTo = trim((string) $request->input('check_in_to', ''));
         if ($checkInFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $checkInFrom)) {
@@ -599,52 +574,25 @@ class CheckbookController extends Controller
     }
 
     /**
-     * Apply whitelisted column sorting with deterministic CBID tie-breaker.
+     * Apply registry-whitelisted column sorting with deterministic CBID tie-breaker.
      */
     private function applyCheckbookSorting($query, string $columnKey, string $direction): void
     {
-        $dateSortExpr = function ($col) {
-            return "COALESCE(STR_TO_DATE({$col}, '%d-%b-%Y'), STR_TO_DATE({$col}, '%Y-%m-%d'))";
-        };
-
-        $sortableMap = [
-            'id' => 'check_books.checkbook_id',
-            'mitra' => 'allproduct.MITRA',
-            'serialnumber' => 'allproduct.`Serial Number`',
-            'pstaff_name' => 'offcb.staff_name',
-            'wsstatus' => 'ws.status',
-            'others' => 'check_books.others',
-            'cbstaff_name' => 'offsales.staff_name',
-            'pic_name' => 'check_books.pic_name',
-            'pic_no' => 'check_books.pic_no',
-            'problem_desc' => 'check_books.problem_desc',
-            'action_plan' => 'check_books.action_plan',
-            'category' => 'repair_categories.category',
-            'proggress_remark' => 'check_books.proggress_remark',
-            'crstatus' => 'repair_statuses.status',
-            'payment_status' => 'payment_statuses.status',
-            'wstatus' => 'work_order_statuses.status',
-        ];
-
-        $dateColumns = [
-            'check_in_date' => 'check_books.check_in_date',
-            'target_date_completion' => 'check_books.target_date_completion',
-            'date_departure' => 'check_books.date_departure',
-            'date_arrival' => 'check_books.date_arrival',
-            'actual_date_completion' => 'check_books.actual_date_completion',
-            'check_out_date' => 'check_books.check_out_date',
-            'work_order_approved_date' => 'check_books.work_order_approved_date',
-        ];
-
-        if ($columnKey === 'arccountsplicer') {
-            $query->orderByRaw("CASE WHEN check_books.arccountsplicer REGEXP '^[0-9]+([.][0-9]+)?$' THEN CAST(check_books.arccountsplicer AS DECIMAL(15,2)) ELSE NULL END {$direction}");
-        } elseif (isset($dateColumns[$columnKey])) {
-            $expr = $dateSortExpr($dateColumns[$columnKey]);
-            $query->orderByRaw("{$expr} {$direction}");
-        } elseif (isset($sortableMap[$columnKey])) {
-            $query->orderBy($sortableMap[$columnKey], $direction);
-        } else {
+        if (! ColumnRegistry::has($columnKey)) {
             $query->orderBy('check_books.checkbook_id', $direction);
+        } else {
+            // orderByRaw: orderBy() mengutip ulang backtick pada allproduct.`Serial Number`
+            $expr = ColumnRegistry::sqlExpression($columnKey);
+            $type = ColumnRegistry::type($columnKey);
+
+            if ($type === 'date') {
+                $expr = CheckbookFilter::ekspresiTanggal($expr);
+            } elseif ($type === 'number' && ColumnRegistry::storedAsText($columnKey)) {
+                $pola = CheckbookFilter::POLA_ANGKA;
+                $expr = "CASE WHEN {$expr} REGEXP '{$pola}' THEN CAST({$expr} AS DECIMAL(15,2)) ELSE NULL END";
+            }
+
+            $query->orderByRaw("{$expr} {$direction}");
         }
 
         // Deterministic tie-breaker

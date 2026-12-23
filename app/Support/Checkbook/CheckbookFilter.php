@@ -13,6 +13,9 @@ use LogicException;
  */
 class CheckbookFilter
 {
+    // '[.]', bukan '\.': literal string MySQL membuang '\' sehingga titik cocok dengan apa pun
+    public const POLA_ANGKA = '^[0-9]+([.][0-9]+)?$';
+
     private const OPERATOR_ATAU = ['=', 'contain'];
 
     private const OPERATOR_TANPA_NILAI = ['kosong', 'tidak kosong'];
@@ -165,15 +168,21 @@ class CheckbookFilter
 
     /**
      * Kolom tanggal bertipe text, jadi harus diubah dulu: urutan huruf bukan urutan
-     * waktu. Yang kosong atau tak terbaca menjadi NULL,
-     * sehingga tidak lolos perbandingan apa pun dan terhitung 'kosong'.
+     * waktu. Yang kosong atau tak terbaca menjadi NULL. Dipakai juga oleh pengurutan
+     * agar 'kosong' berarti sama di keduanya.
      *
-     * @return array [potongan SQL tanpa kurung luar, bindings]
+     * @param string $expr ekspresi dari ColumnRegistry, jangan pernah masukan pengguna
      */
-    private static function syaratTanggal(string $expr, array $filter): array
+    public static function ekspresiTanggal(string $expr): string
     {
         // NULLIF: tanpa strict mode, STR_TO_DATE('') menghasilkan '0000-00-00', bukan NULL
-        $tanggal = "NULLIF(COALESCE(STR_TO_DATE({$expr}, '%d-%b-%Y'), STR_TO_DATE({$expr}, '%Y-%m-%d')), '0000-00-00')";
+        return "NULLIF(COALESCE(STR_TO_DATE({$expr}, '%d-%b-%Y'), STR_TO_DATE({$expr}, '%Y-%m-%d')), '0000-00-00')";
+    }
+
+    /** @return array [potongan SQL tanpa kurung luar, bindings] */
+    private static function syaratTanggal(string $expr, array $filter): array
+    {
+        $tanggal = self::ekspresiTanggal($expr);
 
         switch ($filter['operator']) {
             case '=':
@@ -210,8 +219,8 @@ class CheckbookFilter
         $terisi = "{$expr} IS NOT NULL";
 
         if (ColumnRegistry::storedAsText($column)) {
-            // '[.]', bukan '\.': literal string MySQL membuang '\' sehingga titik cocok dengan apa pun
-            $angka = "{$expr} REGEXP '^[0-9]+([.][0-9]+)?$' AND CAST({$expr} AS DECIMAL(15,2))";
+            $pola = self::POLA_ANGKA;
+            $angka = "{$expr} REGEXP '{$pola}' AND CAST({$expr} AS DECIMAL(15,2))";
             $kosong = "{$expr} IS NULL OR TRIM({$expr}) = ''";
             $terisi = "{$expr} IS NOT NULL AND TRIM({$expr}) <> ''";
         }
