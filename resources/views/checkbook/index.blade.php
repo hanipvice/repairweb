@@ -466,6 +466,27 @@
         background: #fff;
     }
 
+    /* Aturan lama `#user_body #editable_table_wrapper { margin-top: -35px }`
+       (public/css/pages/tables.css:1110, hanya >=768px) dibuat untuk grid
+       lawas yang tidak punya kotak gulir sendiri. Di sini `.cb-table-wrapper`
+       memakai `overflow: auto`, jadi tarikan itu membuat baris header mulai
+       21px di atas tepi kotak dan terpotong. Dinetralkan dengan kekhususan
+       yang sama (dua id) dan urutan sumber lebih akhir, dibatasi pada wrapper
+       halaman ini saja supaya grid lawas tidak ikut berubah.
+       Terukur: RULING T15-B. */
+    @media (min-width: 768px) {
+        #cb-table-region #editable_table_wrapper {
+            margin-top: 0;
+        }
+
+        /* Sama asalnya: `#user_body .dataTables_length { margin-top: -50px }`
+           (tables.css:1113) menarik pemilih "Show N entries" sampai ke atas
+           -714 — ada di DOM tapi tidak pernah terlihat. */
+        #cb-table-region .dataTables_length {
+            margin-top: 0;
+        }
+    }
+
     .cb-table {
         border-collapse: separate;
         border-spacing: 0;
