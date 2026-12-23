@@ -218,6 +218,52 @@ class CheckbookRegistryIntegrityTest extends TestCase
         $this->assertSame([], $gagal, "Kolom registry yang tidak bisa difilter:\n" . implode("\n", $gagal));
     }
 
+    public function test_penanda_stored_as_text_sesuai_tipe_kolom_database()
+    {
+        // Hanya kolom number. Kolom date sengaja di luar cakupan: tanggal yang
+        // disimpan sebagai teks adalah rancangannya, jadi tipe database tidak berkata apa-apa.
+        $query = CheckbookQuery::base()->getQuery();
+        $koneksi = $query->getConnection();
+        $tabel = [$query->from => $query->from];
+        foreach ($query->joins as $join) {
+            $bagian = explode(' as ', $join->table);
+            $tabel[end($bagian)] = $bagian[0];
+        }
+
+        $diperiksa = 0;
+        $gagal = [];
+
+        foreach (array_keys(ColumnRegistry::all()) as $key) {
+            if (ColumnRegistry::type($key) !== 'number') {
+                continue;
+            }
+
+            $expr = ColumnRegistry::sqlExpression($key);
+            $this->assertSame(1, preg_match('/^(\w+)\.(\w+)$/', $expr, $cocok), "Ekspresi kolom '{$key}' bukan alias.kolom: {$expr}");
+            [, $alias, $kolom] = $cocok;
+            $this->assertArrayHasKey($alias, $tabel, "Alias '{$alias}' (kolom '{$key}') tidak ada di CheckbookQuery::base()");
+
+            $info = $koneksi->selectOne(
+                'SELECT DATA_TYPE AS tipe FROM information_schema.columns WHERE table_schema = ? AND table_name = ? AND column_name = ?',
+                [$koneksi->getDatabaseName(), $tabel[$alias], $kolom]
+            );
+            $this->assertNotNull($info, "Kolom '{$key}': {$tabel[$alias]}.{$kolom} tidak ada di database");
+
+            $teks = in_array($info->tipe, ['text', 'varchar', 'char', 'longtext', 'mediumtext'], true);
+            $penanda = ColumnRegistry::storedAsText($key);
+
+            if ($penanda !== $teks) {
+                $gagal[] = "Kolom '{$key}': registry '" . ColumnRegistry::type($key) . "', database {$tabel[$alias]}.{$kolom} '{$info->tipe}', stored_as_text " . var_export($penanda, true);
+            }
+
+            $diperiksa++;
+        }
+
+        // penjaga: tanpa kolom number sama sekali test ini lulus kosong
+        $this->assertGreaterThan(0, $diperiksa);
+        $this->assertSame([], $gagal, "Penanda stored_as_text tidak sesuai database:\n" . implode("\n", $gagal));
+    }
+
     /** Nilai `data:` pada array `col` di view, tanpa komentar Blade maupun JS. */
     private function kolomDataDariView(): array
     {
