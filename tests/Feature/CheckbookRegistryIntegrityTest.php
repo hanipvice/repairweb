@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\CheckBook;
 use App\Models\Officer;
+use App\Support\Checkbook\CheckbookFilter;
 use App\Support\Checkbook\CheckbookQuery;
 use App\Support\Checkbook\ColumnRegistry;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -194,6 +196,26 @@ class CheckbookRegistryIntegrityTest extends TestCase
     {
         $this->assertSame([], ColumnRegistry::choices('mitra'));
         $this->assertSame([], ColumnRegistry::choices('check_in_date'));
+    }
+
+    public function test_setiap_kolom_registry_bisa_difilter_lewat_query_grid()
+    {
+        $gagal = [];
+
+        foreach (array_keys(ColumnRegistry::all()) as $key) {
+            // berlaku untuk semua tipe dan tidak butuh nilai
+            $baris = [['column' => $key, 'operator' => 'tidak kosong', 'value' => '']];
+            // penjaga: baris yang dibuang sanitize() membuat query jalan tanpa menyentuh kolomnya
+            $this->assertSame($baris, CheckbookFilter::sanitize($baris), "Baris filter kolom '{$key}' dibuang sanitize()");
+
+            try {
+                CheckbookQuery::filtered($baris, '')->pluck('check_books.checkbook_id');
+            } catch (QueryException $e) {
+                $gagal[] = "Kolom '{$key}': " . $e->getPrevious()->getMessage();
+            }
+        }
+
+        $this->assertSame([], $gagal, "Kolom registry yang tidak bisa difilter:\n" . implode("\n", $gagal));
     }
 
     /** Nilai `data:` pada array `col` di view, tanpa komentar Blade maupun JS. */
