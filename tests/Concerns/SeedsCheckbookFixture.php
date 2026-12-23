@@ -5,8 +5,9 @@ namespace Tests\Concerns;
 use App\Models\AllProduct;
 use App\Models\CheckBook;
 use App\Models\Officer;
+use App\Support\Checkbook\CheckbookFilter;
+use App\Support\Checkbook\CheckbookQuery;
 use Database\Seeders\ReferenceDataSeeder;
-use LogicException;
 
 /**
  * Fixture deterministik untuk test filter Check Book. Setiap label adalah satu
@@ -88,8 +89,10 @@ trait SeedsCheckbookFixture
 
     protected function jalankanFilter(array $filters): array
     {
-        throw new LogicException(
-            'jalankanFilter() baru bisa dipakai setelah CheckbookQuery (Task 7) dan CheckbookFilter (Task 4) ada.'
-        );
+        $query = CheckbookQuery::base();
+
+        CheckbookFilter::apply($query, $filters);
+
+        return $query->pluck('check_books.checkbook_id')->all();
     }
 }
