@@ -153,20 +153,17 @@ class CheckbookRegistryIntegrityTest extends TestCase
         $this->assertSame(['Repair cancel', 'Wait Approval'], ColumnRegistry::choices('crstatus'));
     }
 
-    public function test_received_by_dan_sales_acc_dibatasi_per_posisi()
+    public function test_officer_yang_tampil_di_kolom_dengan_posisi_lain_tetap_jadi_pilihan()
     {
-        // officer berposisi terbalik tampil di kolom, tetapi bukan pilihan kolom itu
+        // Pemisahan posisi di create() menuntun input baru. Filter harus menjangkau data
+        // yang sudah ada, termasuk yang salah input, agar baris itu bisa ditemukan.
         $sales = Officer::factory()->create(['position_id' => 2]);
         $penerima = Officer::factory()->create(['position_id' => 1]);
         DB::table('check_books')->where('checkbook_id', $this->ids['pic_budi'])
             ->update(['received_by_id' => $sales->id, 'officer_id' => $penerima->id]);
 
-        $this->assertNotContains($sales->staff_name, ColumnRegistry::choices('pstaff_name'));
-        $this->assertNotContains($penerima->staff_name, ColumnRegistry::choices('cbstaff_name'));
-        $this->assertEmpty(
-            array_intersect(ColumnRegistry::choices('pstaff_name'), ColumnRegistry::choices('cbstaff_name')),
-            'Dropdown memuat nama dari posisi yang mustahil cocok'
-        );
+        $this->assertContains($sales->staff_name, ColumnRegistry::choices('pstaff_name'));
+        $this->assertContains($penerima->staff_name, ColumnRegistry::choices('cbstaff_name'));
     }
 
     public function test_kolom_selain_list_tidak_punya_daftar_pilihan()

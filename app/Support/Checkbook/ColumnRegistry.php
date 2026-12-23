@@ -2,7 +2,6 @@
 
 namespace App\Support\Checkbook;
 
-use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
@@ -20,27 +19,18 @@ class ColumnRegistry
         'number' => ['=', '<=', '>=', '<>', 'kosong', 'tidak kosong'],
     ];
 
-    /**
-     * 'search' hanya diisi bila pencarian global memakai ekspresi lain.
-     * 'position' membatasi pilihan kolom officer ke satu nama_jabatan.
-     */
+    /** 'search' hanya diisi bila pencarian global memakai ekspresi lain. */
     private const COLUMNS = [
         'id' => ['label' => 'CBID', 'expr' => 'check_books.checkbook_id', 'type' => 'number', 'search' => 'CAST(check_books.checkbook_id AS CHAR)'],
         'check_in_date' => ['label' => 'Check In Date', 'expr' => 'check_books.check_in_date', 'type' => 'date'],
         'mitra' => ['label' => 'Mitra', 'expr' => 'allproduct.MITRA', 'type' => 'text'],
         'serialnumber' => ['label' => 'Serial Number', 'expr' => 'allproduct.`Serial Number`', 'type' => 'text'],
-        'pstaff_name' => [
-            'label' => 'Received By', 'expr' => 'offcb.staff_name', 'type' => 'list',
-            'position' => ['column' => 'offcb.position_id', 'name' => 'Reciever, Preparer'],
-        ],
+        'pstaff_name' => ['label' => 'Received By', 'expr' => 'offcb.staff_name', 'type' => 'list'],
         'wsstatus' => ['label' => 'Warranty Status', 'expr' => 'ws.status', 'type' => 'list'],
         'battery_sn' => ['label' => 'Additional Battery SN', 'expr' => 'check_books.battery_sn', 'type' => 'text'],
         'adaptors' => ['label' => 'Additional Adaptor', 'expr' => 'check_books.adaptors', 'type' => 'text'],
         'others' => ['label' => 'Others', 'expr' => 'check_books.others', 'type' => 'text'],
-        'cbstaff_name' => [
-            'label' => 'Sales ACC', 'expr' => 'offsales.staff_name', 'type' => 'list',
-            'position' => ['column' => 'offsales.position_id', 'name' => 'Sales'],
-        ],
+        'cbstaff_name' => ['label' => 'Sales ACC', 'expr' => 'offsales.staff_name', 'type' => 'list'],
         'pic_name' => ['label' => 'PIC Name', 'expr' => 'check_books.pic_name', 'type' => 'text'],
         'pic_no' => ['label' => 'PIC Mobile No', 'expr' => 'check_books.pic_no', 'type' => 'text'],
         'problem_desc' => ['label' => 'Problem Description', 'expr' => 'check_books.problem_desc', 'type' => 'text'],
@@ -93,7 +83,8 @@ class ColumnRegistry
 
     /**
      * Nilai yang benar-benar muncul di hasil join, bukan isi tabel acuan, supaya
-     * nama officer yang sudah soft-deleted tetap bisa difilter.
+     * setiap nama yang tampil di grid bisa difilter, termasuk officer yang sudah
+     * soft-deleted atau yang posisinya tidak sesuai dengan kolomnya.
      */
     public static function choices(string $key): array
     {
@@ -103,14 +94,8 @@ class ColumnRegistry
             return [];
         }
 
-        $query = CheckbookQuery::base();
-
-        if (isset($column['position'])) {
-            $position = $column['position'];
-            $query->whereIn($position['column'], DB::table('positions')->select('id')->where('nama_jabatan', $position['name']));
-        }
-
-        return $query->distinct()
+        return CheckbookQuery::base()
+            ->distinct()
             ->orderBy($column['expr'])
             ->pluck($column['expr'])
             ->filter(function ($value) {
