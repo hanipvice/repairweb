@@ -589,10 +589,10 @@ class CheckbookController extends Controller
         $arcMin = trim((string) $request->input('arc_min', ''));
         $arcMax = trim((string) $request->input('arc_max', ''));
         if ($arcMin !== '' && is_numeric($arcMin)) {
-            $query->whereRaw("check_books.arccountsplicer REGEXP '^[0-9]+(\\.[0-9]+)?$' AND CAST(check_books.arccountsplicer AS DECIMAL(15,2)) >= ?", [(float) $arcMin]);
+            $query->whereRaw("check_books.arccountsplicer REGEXP '^[0-9]+([.][0-9]+)?$' AND CAST(check_books.arccountsplicer AS DECIMAL(15,2)) >= ?", [(float) $arcMin]);
         }
         if ($arcMax !== '' && is_numeric($arcMax)) {
-            $query->whereRaw("check_books.arccountsplicer REGEXP '^[0-9]+(\\.[0-9]+)?$' AND CAST(check_books.arccountsplicer AS DECIMAL(15,2)) <= ?", [(float) $arcMax]);
+            $query->whereRaw("check_books.arccountsplicer REGEXP '^[0-9]+([.][0-9]+)?$' AND CAST(check_books.arccountsplicer AS DECIMAL(15,2)) <= ?", [(float) $arcMax]);
         }
 
         return $query;
@@ -637,7 +637,7 @@ class CheckbookController extends Controller
         ];
 
         if ($columnKey === 'arccountsplicer') {
-            $query->orderByRaw("CASE WHEN check_books.arccountsplicer REGEXP '^[0-9]+(\\.[0-9]+)?$' THEN CAST(check_books.arccountsplicer AS DECIMAL(15,2)) ELSE NULL END {$direction}");
+            $query->orderByRaw("CASE WHEN check_books.arccountsplicer REGEXP '^[0-9]+([.][0-9]+)?$' THEN CAST(check_books.arccountsplicer AS DECIMAL(15,2)) ELSE NULL END {$direction}");
         } elseif (isset($dateColumns[$columnKey])) {
             $expr = $dateSortExpr($dateColumns[$columnKey]);
             $query->orderByRaw("{$expr} {$direction}");
