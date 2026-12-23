@@ -119,6 +119,23 @@ class CheckbookSortSearchTest extends TestCase
         }
     }
 
+    public function test_pengurutan_kolom_list_memakai_nama_dari_tabel_acuan()
+    {
+        // abjad: Customer Request (9), Repair cancel (6), Wait Approval (1); bukan urutan id
+        $this->ubah('pic_budi', ['repair_status_id' => 6]);
+        $this->ubah('arc_9', ['repair_status_id' => 9]);
+        $sisa = $this->kecuali(['pic_budi', 'arc_9']);
+
+        $this->assertSame(
+            array_merge([$this->ids['arc_9'], $this->ids['pic_budi']], $sisa),
+            $this->urut('crstatus', 'asc')
+        );
+        $this->assertSame(
+            array_merge($sisa, [$this->ids['pic_budi'], $this->ids['arc_9']]),
+            $this->urut('crstatus', 'desc')
+        );
+    }
+
     public function test_pengurutan_kolom_panel_details_mengikuti_nilai_kolomnya()
     {
         $this->ubah('mitra_persen', ['battery_sn' => 'AAA-000']);

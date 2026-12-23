@@ -588,8 +588,7 @@ class CheckbookController extends Controller
             if ($type === 'date') {
                 $expr = CheckbookFilter::ekspresiTanggal($expr);
             } elseif ($type === 'number' && ColumnRegistry::storedAsText($columnKey)) {
-                $pola = CheckbookFilter::POLA_ANGKA;
-                $expr = "CASE WHEN {$expr} REGEXP '{$pola}' THEN CAST({$expr} AS DECIMAL(15,2)) ELSE NULL END";
+                $expr = CheckbookFilter::ekspresiAngka($expr);
             }
 
             $query->orderByRaw("{$expr} {$direction}");
