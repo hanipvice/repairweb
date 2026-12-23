@@ -17,6 +17,9 @@ class CheckbookFilter
 
     private const OPERATOR_TANPA_NILAI = ['kosong', 'tidak kosong'];
 
+    // modifier D: tanpa itu '$' masih menerima baris baru di ujung nilai
+    private const POLA_TANGGAL = '/^\d{4}-\d{2}-\d{2}$/D';
+
     /**
      * Membuang baris cacat tanpa menggagalkan permintaan.
      *
@@ -51,6 +54,12 @@ class CheckbookFilter
             }
 
             if (ColumnRegistry::has($column) && ! in_array($operator, ColumnRegistry::operators($column), true)) {
+                continue;
+            }
+
+            if (ColumnRegistry::has($column) && ColumnRegistry::type($column) === 'date'
+                && ! in_array($operator, self::OPERATOR_TANPA_NILAI, true)
+                && ! preg_match(self::POLA_TANGGAL, $value)) {
                 continue;
             }
 
@@ -103,6 +112,10 @@ class CheckbookFilter
                 [$sql, $bindings] = self::syaratTeks(ColumnRegistry::sqlExpression($column), $filter);
                 break;
 
+            case 'date':
+                [$sql, $bindings] = self::syaratTanggal(ColumnRegistry::sqlExpression($column), $filter);
+                break;
+
             default:
                 throw new LogicException("Tipe kolom Check Book '{$type}' belum bisa difilter.");
         }
@@ -137,6 +150,37 @@ class CheckbookFilter
 
             default:
                 throw new LogicException('Operator filter tidak dikenal untuk kolom teks.');
+        }
+    }
+
+    /**
+     * Kolom tanggal bertipe text, jadi harus diubah dulu: urutan huruf bukan urutan
+     * waktu. Yang kosong atau tak terbaca menjadi NULL (di bawah strict mode MySQL),
+     * sehingga tidak lolos perbandingan apa pun dan terhitung 'kosong'.
+     *
+     * @return array [potongan SQL tanpa kurung luar, bindings]
+     */
+    private static function syaratTanggal(string $expr, array $filter): array
+    {
+        $tanggal = "COALESCE(STR_TO_DATE({$expr}, '%d-%b-%Y'), STR_TO_DATE({$expr}, '%Y-%m-%d'))";
+
+        switch ($filter['operator']) {
+            case '=':
+            case '<=':
+            case '>=':
+                return ["{$tanggal} {$filter['operator']} ?", [$filter['value']]];
+
+            case '<>':
+                return ["{$tanggal} IS NOT NULL AND {$tanggal} <> ?", [$filter['value']]];
+
+            case 'kosong':
+                return ["{$tanggal} IS NULL", []];
+
+            case 'tidak kosong':
+                return ["{$tanggal} IS NOT NULL", []];
+
+            default:
+                throw new LogicException('Operator filter tidak dikenal untuk kolom tanggal.');
         }
     }
 
