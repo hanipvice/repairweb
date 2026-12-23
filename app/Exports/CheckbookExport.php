@@ -15,13 +15,19 @@ class CheckbookExport implements FromView, ShouldAutoSize, WithStyles
 
     private $search;
 
+    private $sortKey;
+
+    private $sortDir;
+
     /**
      * @param mixed $filters masukan mentah dari request; CheckbookQuery::filtered() yang menyaringnya
      */
-    public function __construct($filters = [], string $search = '')
+    public function __construct($filters = [], string $search = '', string $sortKey = 'id', string $sortDir = 'desc')
     {
         $this->filters = $filters;
         $this->search = $search;
+        $this->sortKey = $sortKey;
+        $this->sortDir = $sortDir;
     }
 
      /**
@@ -29,6 +35,9 @@ class CheckbookExport implements FromView, ShouldAutoSize, WithStyles
      */
     public function view(): View
     {
+        $query = CheckbookQuery::filtered($this->filters, $this->search);
+        CheckbookQuery::sort($query, $this->sortKey, $this->sortDir);
+
         return view('export', [
             'headers' => [
                 'id'=> 'Checkbook ID', 
@@ -64,8 +73,7 @@ class CheckbookExport implements FromView, ShouldAutoSize, WithStyles
             ],
             'title' => 'Checkbook',
             //'data' => CheckBook::with('officer','product','workOrder','repaircat','repairstat')->get()
-            'data' => CheckbookQuery::filtered($this->filters, $this->search)
-                ->orderBy('check_books.id', 'desc')
+            'data' => $query
                 ->select( 'check_books.checkbook_id as id', 'check_books.check_in_date', 'offcb.staff_name as pstaff_name', 'check_books.allproduct_id',
                     'allproduct.MITRA', 'types.type_unit', 'allproduct.MERK', 'allproduct.NAMA ITEM', 'allproduct.Serial Number', 'allproduct.Warranty Date',
                     'check_books.battery_sn', 'check_books.adaptors', 'check_books.others', 'offsales.staff_name as cbstaff_name',

@@ -65,15 +65,57 @@ class CheckbookExportFilterTest extends TestCase
         $this->assertSame(3, $sheet->getHighestDataRow());
     }
 
-    public function test_export_tanpa_filter_mengunduh_seluruh_baris_dengan_urutan_semula()
+    public function test_export_tanpa_filter_mengunduh_seluruh_baris_dengan_urutan_bawaan_grid()
     {
-        // checkbook_id sengaja tidak searah dengan id: Export mengurutkan menurut id menurun
+        // checkbook_id sengaja tidak searah dengan id, supaya terlihat kolom mana yang diurutkan
         $this->ubah('tanggal_lama', ['checkbook_id' => 5000]);
         $this->ids['tanggal_lama'] = 5000;
 
-        $harapan = array_reverse(array_values($this->ids));
+        $harapan = array_values($this->ids);
+        rsort($harapan);
 
+        $this->assertSame($harapan, $this->idsDariGrid([]));
         $this->assertSame($harapan, $this->idsDariExport([]));
+    }
+
+    public function test_export_mengikuti_urutan_grid()
+    {
+        $andi = array_values(array_diff_key($this->ids, array_flip(['pic_budi', 'pic_lain', 'pic_kosong'])));
+        rsort($andi);
+        $namaNaik = array_merge([$this->ids['pic_kosong']], $andi, [$this->ids['pic_budi'], $this->ids['pic_lain']]);
+
+        $tengah = array_values(array_diff_key($this->ids, array_flip(['tanggal_lama', 'tanggal_baru', 'tanggal_kosong'])));
+        rsort($tengah);
+        // urutan waktu, bukan urutan huruf
+        $tanggalTurun = array_merge([$this->ids['tanggal_baru']], $tengah, [$this->ids['tanggal_lama'], $this->ids['tanggal_kosong']]);
+
+        foreach ([['pic_name', 'asc', $namaNaik], ['check_in_date', 'desc', $tanggalTurun]] as [$kolom, $arah, $harapan]) {
+            $parameter = $this->urutan($kolom, $arah);
+
+            $this->assertSame($harapan, $this->idsDariGrid($parameter), "grid: {$kolom} {$arah}");
+            $this->assertSame($harapan, $this->idsDariExport($parameter), "export: {$kolom} {$arah}");
+        }
+    }
+
+    public function test_parameter_urutan_yang_cacat_jatuh_ke_checkbook_id()
+    {
+        $naik = array_values($this->ids);
+        sort($naik);
+
+        $kasus = [
+            'kunci array' => ['columns' => [['data' => ['pic_name']]], 'order' => [['column' => 0, 'dir' => 'asc']]],
+            'kunci asing' => $this->urutan('check_books.pic_name) , (SELECT 1', 'asc'),
+        ];
+
+        foreach ($kasus as $nama => $parameter) {
+            $this->assertSame($naik, $this->idsDariGrid($parameter), "grid: {$nama}");
+            $this->assertSame($naik, $this->idsDariExport($parameter), "export: {$nama}");
+        }
+
+        $arahArray = ['columns' => [['data' => 'id']], 'order' => [['column' => 0, 'dir' => ['asc']]]];
+
+        $this->assertSame(array_reverse($naik), $this->idsDariGrid($arahArray));
+        $this->assertSame(array_reverse($naik), $this->idsDariExport($arahArray));
     }
 
     public function test_export_mengikuti_pencarian_global()
@@ -123,6 +165,12 @@ class CheckbookExportFilterTest extends TestCase
         );
 
         $this->assertSame($this->idsLabel(['pic_budi']), $ids);
+    }
+
+    /** @return array parameter urutan berbentuk seperti kiriman DataTables */
+    private function urutan(string $kolom, string $arah): array
+    {
+        return ['columns' => [['data' => $kolom]], 'order' => [['column' => 0, 'dir' => $arah]]];
     }
 
     private function urlExport(array $parameter): string

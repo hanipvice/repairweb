@@ -85,6 +85,18 @@ class CheckbookFilterEndpointTest extends TestCase
         $this->assertIds(['pic_budi'], $hasil);
     }
 
+    public function test_semua_baris_filter_tak_dikenal_menampilkan_seluruh_tabel()
+    {
+        // disengaja (spec 7.5): baris dibuang diam-diam, jadi filternya kosong, bukan nol baris
+        $hasil = $this->postList(['filters' => [
+            $this->baris('bukan_kolom', '=', 'Budi'),
+            $this->baris('Action', 'kosong', ''),
+        ]]);
+
+        $this->assertIds(array_keys($this->ids), $hasil);
+        $this->assertSame(count($this->ids), $hasil->json('iTotalDisplayRecords'));
+    }
+
     public function test_kolom_atau_operator_bukan_teks_dibuang_tanpa_galat_fatal()
     {
         $hasil = $this->postList(['filters' => [

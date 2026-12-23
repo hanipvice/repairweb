@@ -15,9 +15,7 @@ use App\Models\WorkOrder;
 use App\Models\WorkOrderStatus;
 use App\Models\WarrantyStatus;
 use App\Models\PaymentStatus;
-use App\Support\Checkbook\CheckbookFilter;
 use App\Support\Checkbook\CheckbookQuery;
-use App\Support\Checkbook\ColumnRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon ;
 use Maatwebsite\Excel\Facades\Excel;
@@ -338,7 +336,8 @@ class CheckbookController extends Controller
 
     public function export(Request $request)
     {
-        $export = new CheckbookExport($request->input('filters'), $this->searchValue($request));
+        [$sortKey, $sortDir] = $this->sortOrder($request);
+        $export = new CheckbookExport($request->input('filters'), $this->searchValue($request), $sortKey, $sortDir);
 
         return Excel::download($export, 'Checkbook.xlsx');
     }
@@ -353,12 +352,6 @@ class CheckbookController extends Controller
         $start = max(0, intval($request->get('start', 0)));
         $rowperpage = max(1, min(100, intval($request->get('length', 25))));
 
-        $orderArr = $request->get('order', []);
-        $columnNameArr = $request->get('columns', []);
-        $columnIndex = isset($orderArr[0]['column']) ? intval($orderArr[0]['column']) : 1;
-        $columnKey = $columnNameArr[$columnIndex]['data'] ?? 'id';
-        $columnSortOrder = strtolower($orderArr[0]['dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
-
         $wostatus = WorkOrderStatus::all();
         $wsstatus = WarrantyStatus::all();
         $crstatus = RepairStatus::all();
@@ -368,7 +361,8 @@ class CheckbookController extends Controller
         $query = CheckbookQuery::filtered($request->input('filters'), $this->searchValue($request));
         $totalRecordswithFilter = (clone $query)->count();
 
-        $this->applyCheckbookSorting($query, $columnKey, $columnSortOrder);
+        [$sortKey, $sortDir] = $this->sortOrder($request);
+        CheckbookQuery::sort($query, $sortKey, $sortDir);
 
         $records = $query
             ->select(
@@ -518,39 +512,30 @@ class CheckbookController extends Controller
         ]);
     }
 
+    /**
+     * Kolom dan arah urutan dari parameter DataTables, dibaca sama untuk grid dan Export.
+     *
+     * @return array [kunci kolom, 'asc' atau 'desc']
+     */
+    private function sortOrder(Request $request): array
+    {
+        $index = $request->input('order.0.column');
+        $index = $index === null ? 1 : intval($index);
+        $key = $request->input("columns.{$index}.data") ?? 'id';
+        $dir = $request->input('order.0.dir');
+
+        return [
+            is_scalar($key) ? (string) $key : 'id',
+            is_string($dir) && strtolower($dir) === 'asc' ? 'asc' : 'desc',
+        ];
+    }
+
     /** Kata pencarian global; bentuk yang tidak wajar dianggap tanpa pencarian. */
     private function searchValue(Request $request): string
     {
         $value = $request->input('search.value');
 
         return is_scalar($value) ? trim((string) $value) : '';
-    }
-
-    /**
-     * Apply registry-whitelisted column sorting with deterministic CBID tie-breaker.
-     */
-    private function applyCheckbookSorting($query, string $columnKey, string $direction): void
-    {
-        if (! ColumnRegistry::has($columnKey)) {
-            $query->orderBy('check_books.checkbook_id', $direction);
-        } else {
-            // orderByRaw: orderBy() mengutip ulang backtick pada allproduct.`Serial Number`
-            $expr = ColumnRegistry::sqlExpression($columnKey);
-            $type = ColumnRegistry::type($columnKey);
-
-            if ($type === 'date') {
-                $expr = CheckbookFilter::ekspresiTanggal($expr);
-            } elseif ($type === 'number' && ColumnRegistry::storedAsText($columnKey)) {
-                $expr = CheckbookFilter::ekspresiAngka($expr);
-            }
-
-            $query->orderByRaw("{$expr} {$direction}");
-        }
-
-        // Deterministic tie-breaker
-        if ($columnKey !== 'id') {
-            $query->orderBy('check_books.checkbook_id', 'desc');
-        }
     }
 
     public function updatecheckbookwostatus(Request $request)

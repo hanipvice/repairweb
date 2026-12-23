@@ -35,6 +35,39 @@ class CheckbookQuery
     }
 
     /**
+     * Urutan grid Check Book dan Export. Kolom di luar registry jatuh ke
+     * checkbook_id, yang juga menjadi penentu bila nilainya sama.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $query hasil base() atau filtered()
+     * @param string $direction 'asc' atau 'desc'; disisipkan ke SQL, jadi selain itu dianggap 'desc'
+     */
+    public static function sort($query, string $columnKey, string $direction): void
+    {
+        $direction = $direction === 'asc' ? 'asc' : 'desc';
+
+        if (! ColumnRegistry::has($columnKey)) {
+            $query->orderBy('check_books.checkbook_id', $direction);
+        } else {
+            // orderByRaw: orderBy() mengutip ulang backtick pada allproduct.`Serial Number`
+            $expr = ColumnRegistry::sqlExpression($columnKey);
+            $type = ColumnRegistry::type($columnKey);
+
+            if ($type === 'date') {
+                $expr = CheckbookFilter::ekspresiTanggal($expr);
+            } elseif ($type === 'number' && ColumnRegistry::storedAsText($columnKey)) {
+                $expr = CheckbookFilter::ekspresiAngka($expr);
+            }
+
+            $query->orderByRaw("{$expr} {$direction}");
+        }
+
+        // Deterministic tie-breaker
+        if ($columnKey !== 'id') {
+            $query->orderBy('check_books.checkbook_id', 'desc');
+        }
+    }
+
+    /**
      * Gabungan join bersama untuk grid Check Book dan Export. Tanpa penyaring,
      * urutan, maupun pilihan kolom; itu urusan pemanggil.
      */
