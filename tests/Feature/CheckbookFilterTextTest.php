@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Support\Checkbook\CheckbookFilter;
+use App\Support\Checkbook\CheckbookQuery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\SeedsCheckbookFixture;
@@ -95,10 +96,41 @@ class CheckbookFilterTextTest extends TestCase
 
     public function test_contain_memperlakukan_garis_miring_terbalik_sebagai_karakter_biasa()
     {
+        // karakter escape LIKE di sini '|', jadi '\' hanyalah karakter biasa
         $this->ubah('pic_budi', ['others' => 'dok\\arsip']);
         $this->ubah('pic_lain', ['others' => 'dokarsip']);
 
         $this->assertHasil(['pic_budi'], [$this->baris('others', 'contain', 'k\\a')]);
+    }
+
+    public function test_contain_memperlakukan_karakter_escape_sebagai_karakter_biasa()
+    {
+        // tanpa escape, '|b' terbaca sebagai 'b' harfiah sehingga 'ab' yang lolos
+        $this->ubah('pic_budi', ['others' => 'a|b']);
+        $this->ubah('pic_lain', ['others' => 'ab']);
+
+        $this->assertHasil(['pic_budi'], [$this->baris('others', 'contain', 'a|b')]);
+    }
+
+    public function test_kelompok_atau_digabung_dan_dengan_operator_lain_pada_kolom_yang_sama()
+    {
+        $this->assertHasil(['pic_budi'], [
+            $this->baris('pic_name', '=', 'Budi'),
+            $this->baris('pic_name', '=', 'Sari'),
+            $this->baris('pic_name', '<>', 'Sari'),
+        ]);
+    }
+
+    public function test_tanpa_filter_query_tidak_berubah()
+    {
+        $query = CheckbookQuery::base();
+        $sebelum = $query->toSql();
+
+        CheckbookFilter::apply($query, []);
+
+        $this->assertSame($sebelum, $query->toSql());
+        $this->assertSame([], $query->getBindings());
+        $this->assertHasil(array_keys($this->ids), []);
     }
 
     public function test_sama_dengan_pada_kolom_yang_sama_digabung_atau()

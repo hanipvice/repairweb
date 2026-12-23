@@ -100,45 +100,40 @@ class CheckbookFilter
         switch ($type) {
             case 'text':
             case 'list':
-                self::terapkanTeks($query, ColumnRegistry::sqlExpression($column), $filter, $boolean);
+                [$sql, $bindings] = self::syaratTeks(ColumnRegistry::sqlExpression($column), $filter);
                 break;
 
             default:
-                throw new LogicException('Tipe kolom Check Book belum bisa difilter.');
+                throw new LogicException("Tipe kolom Check Book '{$type}' belum bisa difilter.");
         }
+
+        // satu-satunya whereRaw: cabang tipe hanya mengembalikan potongan SQL, dan
+        // semuanya dikurung di sini agar AND/OR di dalamnya tidak bocor keluar
+        $query->whereRaw("({$sql})", $bindings, $boolean);
     }
 
-    /** Setiap potongan dikurung sendiri karena whereRaw tidak menambahkan kurung. */
-    private static function terapkanTeks($query, string $expr, array $filter, string $boolean): void
+    /** @return array [potongan SQL tanpa kurung luar, bindings] */
+    private static function syaratTeks(string $expr, array $filter): array
     {
         $terisi = "{$expr} IS NOT NULL AND TRIM({$expr}) <> ''";
         $nilai = mb_strtolower($filter['value']);
 
         switch ($filter['operator']) {
             case 'contain':
-                // di SQL tertulis ESCAPE '\\', yaitu satu garis miring terbalik
-                $query->whereRaw(
-                    "LOWER(COALESCE({$expr}, '')) LIKE ? ESCAPE '\\\\'",
-                    ['%' . self::escapeLike($nilai) . '%'],
-                    $boolean
-                );
-                break;
+                // karakter escape '|' tidak bergantung pada sql_mode NO_BACKSLASH_ESCAPES
+                return ["LOWER(COALESCE({$expr}, '')) LIKE ? ESCAPE '|'", ['%' . self::escapeLike($nilai) . '%']];
 
             case '=':
-                $query->whereRaw("LOWER(COALESCE({$expr}, '')) = ?", [$nilai], $boolean);
-                break;
+                return ["LOWER(COALESCE({$expr}, '')) = ?", [$nilai]];
 
             case '<>':
-                $query->whereRaw("({$terisi} AND LOWER({$expr}) <> ?)", [$nilai], $boolean);
-                break;
+                return ["{$terisi} AND LOWER({$expr}) <> ?", [$nilai]];
 
             case 'kosong':
-                $query->whereRaw("({$expr} IS NULL OR TRIM({$expr}) = '')", [], $boolean);
-                break;
+                return ["{$expr} IS NULL OR TRIM({$expr}) = ''", []];
 
             case 'tidak kosong':
-                $query->whereRaw("({$terisi})", [], $boolean);
-                break;
+                return [$terisi, []];
 
             default:
                 throw new LogicException('Operator filter tidak dikenal untuk kolom teks.');
@@ -147,7 +142,7 @@ class CheckbookFilter
 
     private static function escapeLike(string $nilai): string
     {
-        // garis miring terbalik harus diganti paling dulu
-        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $nilai);
+        // karakter escape itu sendiri harus diganti paling dulu
+        return str_replace(['|', '%', '_'], ['||', '|%', '|_'], $nilai);
     }
 }
