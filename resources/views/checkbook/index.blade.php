@@ -474,6 +474,11 @@
     }
 
     .cb-table thead th {
+        /* Jangan hidupkan kelengketan vertikal di sini tanpa mengukur ulang:
+           `.dataTables_wrapper` membawa margin-top -35px, sehingga sel header
+           yang melekat vertikal jatuh 22px dan tepi bawahnya menimpa baris
+           pertama. Terukur dan diperbaiki di e4e2af5 (RULING T12-A) dengan
+           `top: auto` pada .cb-sticky-1/.cb-sticky-2 di bawah. */
         position: sticky;
         inset-block-start: 0;
         z-index: 3;

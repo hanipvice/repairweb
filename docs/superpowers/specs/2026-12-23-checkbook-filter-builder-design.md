@@ -637,12 +637,17 @@ satu work order. Hasil pemeriksaan di data nyata:
 | `checkbook_id` dengan lebih dari satu work order | **0** |
 | gabungan kesepuluh join (list + export) | **2.044** |
 
+*(Pengukuran di atas dilakukan saat join `work_orders` masih ada. **RULING
+T9-E** kemudian membuangnya, menyisakan **sembilan** join; jumlah barisnya
+tetap 2.044, karena join itu sendiri sudah terbukti tidak menggandakan.)*
+
 Jadi gabungan join dari kedua query tidak menggandakan baris, dan satu
 query dasar bisa melayani keduanya.
 
 Rancangannya:
 
-- **Satu query dasar bersama** memuat gabungan kesepuluh join, dipakai
+- **Satu query dasar bersama** memuat gabungan ~~kesepuluh~~ **kesembilan**
+  join (lihat **RULING T9-E**), dipakai
   `checkbooklist()` dan `CheckbookExport`. Masing-masing tetap memilih
   kolomnya sendiri: grid 24 kolom, Export 28 kolom.
 - **`CheckbookExport` menerima filter dan pencarian** sebagai argumen
@@ -764,8 +769,10 @@ Seluruhnya hanya membaca.
   keduanya bukan bagian dari perubahan ini. *(Keputusan saya.)*
 - **Daftar pilihan `list`.** Setiap nama yang muncul di kolom grid ada
   di daftar pilihan kolom itu — termasuk nama officer yang sudah
-  soft-deleted (5.4). Dan daftar Received By tidak memuat officer
-  berposisi `Sales`, begitu pula sebaliknya.
+  soft-deleted (5.4). ~~Dan daftar Received By tidak memuat officer
+  berposisi `Sales`, begitu pula sebaliknya.~~
+  *(Kalimat terakhir **dibatalkan saat pelaksanaan, lihat RULING T3-A**:
+  pembatasan per posisi dihapus, jadi tidak ada test yang menuntutnya.)*
 - **Export mengikuti filter.** Dengan filter yang sama, himpunan
   `checkbook_id` di hasil Export **identik** dengan yang dikembalikan
   `checkbooklist` tanpa pagination. Ini test yang paling berharga di

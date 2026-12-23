@@ -171,11 +171,47 @@ Akses aplikasi melalui browser:
 
 ## 6. Menjalankan Pengujian (Tests)
 
-Project memiliki feature test regresi untuk otorisasi middleware dan validasi upload import produk (`tests/Feature/DenyViewerWritesTest.php` dan `tests/Feature/ProductImportUploadTest.php`):
+### Prasyarat: database test terpisah
+
+Test **tidak** berjalan di atas database produksi. `phpunit.xml` memancang
+`DB_DATABASE=repairwo_db_test`, dan `tests/TestCase.php` **menghentikan seluruh test**
+bila nama database aktif tidak berawalan `repairwo_db_test`. Tanpa database itu,
+semua test gugur dengan `RuntimeException`, bukan gagal satu per satu.
+
+Penjaga ini sengaja ada: suite memakai `RefreshDatabase`, yang **menghapus isi
+database** setiap kali dijalankan. Tanpa pancangan nama, sekali jalan akan
+memusnahkan data produksi.
+
+Buat databasenya sekali saja:
+
+```bash
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS repairwo_db_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+```
+
+Skemanya tidak perlu diimpor: `RefreshDatabase` menjalankan migration sendiri
+di setiap run.
+
+### Menjalankan
+
+```bash
+php artisan test
+```
+
+Hanya berkas tertentu:
 
 ```bash
 php artisan test --filter="DenyViewerWritesTest|ProductImportUploadTest"
 ```
+
+### Yang wajar terlihat
+
+- Sekitar **40 test dilewati** (`skipped`). Dua puluh tabel katalog merk belum
+  punya migration, jadi test yang membutuhkannya melewati diri sendiri alih-alih
+  gagal palsu di database test yang kosong.
+- Jalankan **satu proses saja** terhadap `repairwo_db_test`. Database itu sumber
+  daya tunggal dan `RefreshDatabase` menghapusnya tiap run, jadi dua suite yang
+  berjalan bersamaan — atau suite yang berjalan sementara aplikasi dibuka di
+  browser terhadap database yang sama — akan saling merusak hasil.
 
 ---
 
