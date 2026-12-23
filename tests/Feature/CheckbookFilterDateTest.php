@@ -160,7 +160,11 @@ class CheckbookFilterDateTest extends TestCase
 
     public function test_nilai_tanggal_mustahil_dibandingkan_menurut_urutan_tahun_bulan_hari()
     {
-        // lolos pola ISO; MySQL tidak menolaknya, melainkan menempatkannya setelah 29 Februari
+        // characterization test: nilai seperti '2024-02-31' sengaja tidak ditolak. Polanya
+        // hanya memeriksa bentuk; MySQL memperlakukannya sebagai batas menurut urutan
+        // tahun-bulan-hari. Membuangnya di sanitize() lebih buruk: syaratnya hilang diam-diam
+        // dan seluruh tabel ikut tampil. Bila test ini gagal, semantik perbandingan sudah
+        // berubah, jadi perbarui atau hapus test ini, jangan "memperbaiki" kodenya.
         $this->ubah('arc_9', '29-Feb-2024');
         $this->ubah('arc_100', '01-Mar-2024');
 
@@ -168,6 +172,11 @@ class CheckbookFilterDateTest extends TestCase
 
         $this->assertSame([$this->baris('=', '2024-02-31')], $filter);
         $this->assertHasil([], $filter);
+
+        // batasnya tepat di antara 29 Februari (arc_9) dan 1 Maret (arc_100)
+        $sampai = $this->jalankanFilter([$this->baris('<=', '2024-02-31')]);
+        $this->assertContains($this->ids['arc_9'], $sampai);
+        $this->assertNotContains($this->ids['arc_100'], $sampai);
         $this->assertHasil(
             $this->semuaKecuali(['tanggal_kosong', 'tanggal_baru', 'arc_100']),
             [$this->baris('<=', '2024-02-31')]
