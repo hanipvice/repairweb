@@ -1,0 +1,80 @@
+<?php
+
+namespace Tests\Concerns;
+
+use App\Models\AllProduct;
+use App\Models\CheckBook;
+use App\Models\Officer;
+use Database\Seeders\ReferenceDataSeeder;
+use LogicException;
+
+/**
+ * Fixture deterministik untuk test filter Check Book. Setiap label adalah satu
+ * baris dengan satu kekhasan; kolom lainnya memakai nilai dasar dari factory.
+ *
+ * checkbook_id sengaja dimulai dari 1001 agar tidak sama dengan check_books.id.
+ */
+trait SeedsCheckbookFixture
+{
+    /** @var array label => checkbook_id */
+    protected $ids;
+
+    protected function seedCheckbookFixture(): array
+    {
+        $this->seed(ReferenceDataSeeder::class);
+
+        $penerima = Officer::factory()->create(['position_id' => 1]);
+        $sales = Officer::factory()->create(['position_id' => 2]);
+        $terhapus = Officer::factory()->create(['position_id' => 1]);
+        $terhapus->delete();
+
+        $baris = [
+            'tanggal_lama' => ['check_in_date' => '28-Oct-2020'],
+            'tanggal_baru' => ['check_in_date' => '02-Apr-2024'],
+            'tanggal_kosong' => ['check_in_date' => ''],
+            'arc_9' => ['arccountsplicer' => '9'],
+            'arc_100' => ['arccountsplicer' => '100'],
+            'arc_bukan_angka' => ['arccountsplicer' => 'n/a'],
+            'pic_budi' => ['pic_name' => 'Budi'],
+            'pic_lain' => ['pic_name' => 'Sari'],
+            'pic_kosong' => ['pic_name' => ''],
+            'tanpa_payment_status' => ['payment_status_id' => 0],
+            'officer_terhapus' => ['received_by_id' => $terhapus->id],
+            'mitra_persen' => [],
+        ];
+
+        $mitra = [
+            'mitra_persen' => 'Diskon 50% Telkom',
+            // memuat "50" tanpa "%": ikut lolos bila "%" diperlakukan sebagai wildcard
+            'pic_lain' => 'Paket 500 Nusantara',
+        ];
+
+        $ids = [];
+        $checkbookId = 1001;
+
+        foreach ($baris as $label => $kekhasan) {
+            $produk = AllProduct::factory()->create([
+                'Serial Number' => 'SN-' . $checkbookId,
+                'MITRA' => $mitra[$label] ?? 'Mitra Umum',
+            ]);
+
+            CheckBook::factory()->create($kekhasan + [
+                'checkbook_id' => $checkbookId,
+                'allproduct_id' => $produk->id,
+                'received_by_id' => $penerima->id,
+                'officer_id' => $sales->id,
+            ]);
+
+            $ids[$label] = $checkbookId++;
+        }
+
+        return $ids;
+    }
+
+    protected function jalankanFilter(array $filters): array
+    {
+        throw new LogicException(
+            'jalankanFilter() baru bisa dipakai setelah CheckbookQuery (Task 7) dan CheckbookFilter (Task 4) ada.'
+        );
+    }
+}
