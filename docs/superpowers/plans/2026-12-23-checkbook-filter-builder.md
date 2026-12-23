@@ -515,7 +515,10 @@ Expected: FAIL — tipe `date` belum ditangani.
 
 - [ ] **Step 3: Implementasi cabang `date`**
 
-Bungkus ekspresi kolom dengan `COALESCE(STR_TO_DATE(<expr>, '%d-%b-%Y'), STR_TO_DATE(<expr>, '%Y-%m-%d'))` lalu bandingkan. Keempat operator dan kedua operator keberadaan persis seperti §7.4. Nilai yang tidak cocok `^\d{4}-\d{2}-\d{2}$` sudah dibuang oleh `sanitize()`.
+Bungkus ekspresi kolom dengan `NULLIF(COALESCE(STR_TO_DATE(<expr>, '%d-%b-%Y'), STR_TO_DATE(<expr>, '%Y-%m-%d')), '0000-00-00')` lalu bandingkan.
+
+> **RULING T5-A (2026-12-23, saat pelaksanaan) — pembungkus `NULLIF` wajib.**
+> Teks semula berhenti di `COALESCE`. Itu bergantung pada `sql_mode`: di bawah `sql_mode=''`, `STR_TO_DATE('', '%d-%b-%Y')` mengembalikan `'0000-00-00'` dan bukan NULL, lalu `'0000-00-00' <= '2024-01-01'` bernilai **true** — sehingga setiap baris bertanggal kosong diam-diam ikut terjaring filter rentang. Ini **lebih berbahaya daripada T4-A**, karena T4-A error keras sedangkan ini mengembalikan baris salah tanpa suara. Diukur di kedua mode: dengan `NULLIF`, nilai kosong dan spasi kembali jadi NULL di mode longgar, dan di mode ketat pembungkusnya tidak berefek. Ada test yang memaku ketidakbergantungan mode ini; **jangan sederhanakan ekspresinya kembali.** Keempat operator dan kedua operator keberadaan persis seperti §7.4. Nilai yang tidak cocok `^\d{4}-\d{2}-\d{2}$` sudah dibuang oleh `sanitize()`.
 
 - [ ] **Step 4: Jalankan test, pastikan LULUS**
 

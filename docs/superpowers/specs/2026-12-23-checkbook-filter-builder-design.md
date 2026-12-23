@@ -121,7 +121,8 @@ Kode yang ada **sudah menangani ini dengan benar**, tetapi per kolom dan
 terduplikasi di **tiga** tempat:
 
 - `buildCheckbookListQuery()` memakai
-  `COALESCE(STR_TO_DATE(col, '%d-%b-%Y'), STR_TO_DATE(col, '%Y-%m-%d'))`
+  `NULLIF(COALESCE(STR_TO_DATE(col, '%d-%b-%Y'), STR_TO_DATE(col, '%Y-%m-%d')), '0000-00-00')`
+  *(pembungkus `NULLIF` ditambahkan saat pelaksanaan — **RULING T5-A**: tanpa itu, tanggal kosong jadi `'0000-00-00'` di bawah `sql_mode` longgar dan lolos filter rentang.)*
   untuk rentang tanggal, dan
   `col REGEXP '^[0-9]+(\.[0-9]+)?$' AND CAST(col AS DECIMAL(15,2))`
   untuk Arc Count.
