@@ -13,14 +13,29 @@ use LogicException;
  * baris dengan satu kekhasan; kolom lainnya memakai nilai dasar dari factory.
  *
  * checkbook_id sengaja dimulai dari 1001 agar tidak sama dengan check_books.id.
+ *
+ * setUp() di sini mengisi $ids. Kelas pemakai yang mendefinisikan setUp() sendiri
+ * menimpanya, jadi harus memanggil seedCheckbookFixture() sendiri.
  */
 trait SeedsCheckbookFixture
 {
     /** @var array label => checkbook_id */
     protected $ids;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seedCheckbookFixture();
+    }
+
     protected function seedCheckbookFixture(): array
     {
+        // idempoten: setUp() sudah membuat fixture, pemanggilan ulang tidak menggandakan
+        if ($this->ids !== null) {
+            return $this->ids;
+        }
+
         $this->seed(ReferenceDataSeeder::class);
 
         $penerima = Officer::factory()->create(['position_id' => 1]);
@@ -68,7 +83,7 @@ trait SeedsCheckbookFixture
             $ids[$label] = $checkbookId++;
         }
 
-        return $ids;
+        return $this->ids = $ids;
     }
 
     protected function jalankanFilter(array $filters): array

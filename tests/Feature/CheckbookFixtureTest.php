@@ -32,6 +32,11 @@ class CheckbookFixtureTest extends TestCase
         $this->assertSame('9', CheckBook::where('checkbook_id', $ids['arc_9'])->first()->arccountsplicer);
         $this->assertSame('100', CheckBook::where('checkbook_id', $ids['arc_100'])->first()->arccountsplicer);
         $this->assertSame('n/a', CheckBook::where('checkbook_id', $ids['arc_bukan_angka'])->first()->arccountsplicer);
+        // perangkapnya: secara huruf '9' > '100' (strcmp, karena operator > PHP membandingkan angka)
+        $this->assertGreaterThan(0, strcmp(
+            CheckBook::where('checkbook_id', $ids['arc_9'])->first()->arccountsplicer,
+            CheckBook::where('checkbook_id', $ids['arc_100'])->first()->arccountsplicer
+        ));
     }
 
     public function test_fixture_memuat_kolom_kosong_dan_officer_terhapus()
