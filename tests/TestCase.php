@@ -21,9 +21,11 @@ abstract class TestCase extends BaseTestCase
         // Lewat koneksi (bukan config) supaya DATABASE_URL ikut terbaca; tidak membuka koneksi.
         $database = DB::connection()->getDatabaseName();
 
-        if ($database === 'repairwo_db') {
+        // Allowlist: nama produksi bisa beda-beda. Awalan, agar sufiks parallel testing lolos.
+        if (strpos((string) $database, 'repairwo_db_test') !== 0) {
             throw new RuntimeException(
-                "Test dihentikan: database aktif adalah '{$database}' (produksi). "
+                "Test dihentikan: database aktif adalah '{$database}', "
+                ."padahal harus berawalan 'repairwo_db_test'. "
                 .'Periksa phpunit.xml dan bootstrap/cache/config.php.'
             );
         }

@@ -30,10 +30,14 @@ class ProductImportUploadTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (glob($this->dir.'/*') as $f) {
-            unlink($f);
+        // PHPUnit tetap memanggil tearDown() saat setUp() gagal; tanpa cek ini
+        // $this->dir null membuat glob('/*') menghapus isi root filesystem.
+        if ($this->dir !== null) {
+            foreach (glob($this->dir.'/*') as $f) {
+                unlink($f);
+            }
+            rmdir($this->dir);
         }
-        rmdir($this->dir);
         parent::tearDown();
     }
 
