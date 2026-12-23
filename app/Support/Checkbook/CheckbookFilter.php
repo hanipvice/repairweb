@@ -63,6 +63,12 @@ class CheckbookFilter
                 continue;
             }
 
+            if (ColumnRegistry::has($column) && ColumnRegistry::type($column) === 'number'
+                && ! in_array($operator, self::OPERATOR_TANPA_NILAI, true)
+                && ! is_numeric($value)) {
+                continue;
+            }
+
             $filters[] = ['column' => $column, 'operator' => $operator, 'value' => $value];
         }
 
@@ -114,6 +120,11 @@ class CheckbookFilter
 
             case 'date':
                 [$sql, $bindings] = self::syaratTanggal(ColumnRegistry::sqlExpression($column), $filter);
+                break;
+
+            case 'number':
+                // hanya 'id' (CBID) yang kolomnya memang integer; angka lain disimpan sebagai teks
+                [$sql, $bindings] = self::syaratAngka(ColumnRegistry::sqlExpression($column), $filter, $column !== 'id');
                 break;
 
             default:
@@ -182,6 +193,44 @@ class CheckbookFilter
 
             default:
                 throw new LogicException('Operator filter tidak dikenal untuk kolom tanggal.');
+        }
+    }
+
+    /**
+     * Pada kolom teks, perbandingan dijaga REGEXP (tanpanya 'n/a' terbaca 0) lalu
+     * di-CAST (tanpanya '9' lebih besar daripada '100', karena nilai di-bind sebagai
+     * string). Nilai negatif tidak cocok polanya, jadi tidak ikut filter angka.
+     *
+     * @return array [potongan SQL tanpa kurung luar, bindings]
+     */
+    private static function syaratAngka(string $expr, array $filter, bool $tersimpanTeks): array
+    {
+        $angka = $expr;
+        $kosong = "{$expr} IS NULL";
+        $terisi = "{$expr} IS NOT NULL";
+
+        if ($tersimpanTeks) {
+            // '[.]', bukan '\.': literal string MySQL membuang '\' sehingga titik cocok dengan apa pun
+            $angka = "{$expr} REGEXP '^[0-9]+([.][0-9]+)?$' AND CAST({$expr} AS DECIMAL(15,2))";
+            $kosong = "{$expr} IS NULL OR TRIM({$expr}) = ''";
+            $terisi = "{$expr} IS NOT NULL AND TRIM({$expr}) <> ''";
+        }
+
+        switch ($filter['operator']) {
+            case '=':
+            case '<=':
+            case '>=':
+            case '<>':
+                return ["{$angka} {$filter['operator']} ?", [$filter['value']]];
+
+            case 'kosong':
+                return [$kosong, []];
+
+            case 'tidak kosong':
+                return [$terisi, []];
+
+            default:
+                throw new LogicException('Operator filter tidak dikenal untuk kolom angka.');
         }
     }
 
