@@ -72,10 +72,19 @@ class CheckbookFilterDateTest extends TestCase
 
         $takBertanggal = ['tanggal_kosong', 'arc_9', 'arc_100', 'arc_bukan_angka'];
 
-        foreach (['=', '<=', '>=', '<>'] as $operator) {
-            // batas ekstrem agar '<=' dan '>=' meloloskan semua baris yang bertanggal
-            $nilai = $operator === '<=' ? '9999-12-31' : '1000-01-01';
+        // operator => [nilai, baris bertanggal yang wajib lolos]; tanpa yang kedua,
+        // query yang tidak mengembalikan apa pun akan lulus
+        $kasus = [
+            '=' => ['2020-10-28', 'tanggal_lama'],
+            '<=' => ['2024-12-31', 'tanggal_baru'],
+            '>=' => ['2020-01-01', 'tanggal_lama'],
+            '<>' => ['2020-10-28', 'tanggal_baru'],
+        ];
+
+        foreach ($kasus as $operator => [$nilai, $wajibLolos]) {
             $hasil = $this->jalankanFilter([$this->baris($operator, $nilai)]);
+
+            $this->assertContains($this->ids[$wajibLolos], $hasil, "{$wajibLolos} tersaring '{$operator}'");
 
             foreach ($takBertanggal as $label) {
                 $this->assertNotContains($this->ids[$label], $hasil, "{$label} lolos '{$operator}'");
