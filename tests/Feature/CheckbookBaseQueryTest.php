@@ -14,27 +14,16 @@ class CheckbookBaseQueryTest extends TestCase
     use RefreshDatabase;
     use SeedsCheckbookFixture;
 
-    public function test_query_dasar_tidak_menggandakan_baris()
+    public function test_query_dasar_tidak_menggandakan_baris_walau_ada_dua_work_order()
     {
-        // leftJoin work_orders memakai checkbook_id dan berpotensi menggandakan
-        $ids = $this->seedCheckbookFixture();
-        // kasus nyata produksi: paling banyak satu work order per check book
-        DB::table('work_orders')->insert(['checkbook_id' => $ids['pic_budi']]);
-        $this->assertSame(CheckBook::count(), CheckbookQuery::base()->count());
-    }
-
-    public function test_query_dasar_tetap_menggandakan_apabila_satu_checkbook_punya_dua_work_order()
-    {
-        // characterization test: leftJoin langsung ke work_orders menggandakan baris
-        // bila satu check book punya lebih dari satu. Bila test ini gagal, strategi
-        // join sudah berubah, jadi perbarui atau hapus test ini.
+        // tidak ada kolom work_orders yang dipakai; men-join-nya hanya bisa menggandakan baris
         $ids = $this->seedCheckbookFixture();
         // tidak ada WorkOrderFactory; sisipkan langsung
         DB::table('work_orders')->insert([
             ['checkbook_id' => $ids['pic_budi']],
             ['checkbook_id' => $ids['pic_budi']],
         ]);
-        $this->assertGreaterThan(CheckBook::count(), CheckbookQuery::base()->count());
+        $this->assertSame(CheckBook::count(), CheckbookQuery::base()->count());
     }
 
     public function test_query_dasar_tidak_menyaring_deleted_at()

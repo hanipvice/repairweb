@@ -118,6 +118,24 @@ class CheckbookExportFilterTest extends TestCase
         $this->assertSame(array_reverse($naik), $this->idsDariExport($arahArray));
     }
 
+    public function test_dua_work_order_tidak_menggandakan_baris_di_grid_maupun_export()
+    {
+        DB::table('work_orders')->insert([
+            ['checkbook_id' => $this->ids['pic_budi']],
+            ['checkbook_id' => $this->ids['pic_budi']],
+        ]);
+        $parameter = ['filters' => [$this->baris('pic_name', '=', 'Budi')]];
+
+        $this->assertSame([$this->ids['pic_budi']], $this->idsDariGrid($parameter));
+        $this->assertSame([$this->ids['pic_budi']], $this->idsDariExport($parameter));
+
+        $semua = array_values($this->ids);
+        rsort($semua);
+
+        $this->assertSame($semua, $this->idsDariGrid([]));
+        $this->assertSame($semua, $this->idsDariExport([]));
+    }
+
     public function test_export_mengikuti_pencarian_global()
     {
         $this->assertSame($this->idsLabel(['pic_budi']), $this->idsDariExport(['search' => ['value' => 'budi']]));

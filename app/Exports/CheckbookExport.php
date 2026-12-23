@@ -30,9 +30,6 @@ class CheckbookExport implements FromView, ShouldAutoSize, WithStyles
         $this->sortDir = $sortDir;
     }
 
-     /**
-     * @return \Illuminate\Support\Collection
-     */
     public function view(): View
     {
         $query = CheckbookQuery::filtered($this->filters, $this->search);

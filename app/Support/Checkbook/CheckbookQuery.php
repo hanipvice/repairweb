@@ -74,7 +74,6 @@ class CheckbookQuery
     public static function base(): Builder
     {
         return CheckBook::query()
-            ->leftJoin('work_orders', 'check_books.checkbook_id', '=', 'work_orders.checkbook_id')
             ->leftJoin('work_order_statuses', 'check_books.work_order_status_id', '=', 'work_order_statuses.id')
             ->leftJoin('officers as offcb', 'check_books.received_by_id', '=', 'offcb.id')
             ->leftJoin('officers as offsales', 'check_books.officer_id', '=', 'offsales.id')

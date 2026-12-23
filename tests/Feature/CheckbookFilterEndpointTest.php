@@ -128,6 +128,12 @@ class CheckbookFilterEndpointTest extends TestCase
         $this->assertSame([], $hasil->json('aaData'));
         $this->assertSame(0, $hasil->json('iTotalDisplayRecords'));
         $this->assertSame(count($this->ids), $hasil->json('iTotalRecords'));
+
+        // pembanding: kolom dan permintaan yang sama memang mengembalikan baris
+        $this->assertIds(
+            array_keys($this->ids),
+            $this->postList(['filters' => [$this->baris('crstatus', '<>', 'Status Yang Tidak Ada')]])
+        );
     }
 
     public function test_lebih_dari_dua_puluh_baris_filter_dipotong_dan_grid_tetap_jalan()
