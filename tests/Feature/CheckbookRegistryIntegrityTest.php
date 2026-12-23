@@ -77,8 +77,19 @@ class CheckbookRegistryIntegrityTest extends TestCase
         $kunci = 'check_books.id) OR 1=1 --';
         $this->assertFalse(ColumnRegistry::has($kunci));
 
-        $this->expectException(InvalidArgumentException::class);
-        ColumnRegistry::sqlExpression($kunci);
+        foreach (['label', 'type', 'sqlExpression', 'searchExpression', 'operators', 'choices'] as $method) {
+            try {
+                ColumnRegistry::$method($kunci);
+                $this->fail("{$method}() menerima kunci di luar registry");
+            } catch (InvalidArgumentException $e) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function test_label_diambil_dari_definisi_kolom()
+    {
+        $this->assertSame('Received By', ColumnRegistry::label('pstaff_name'));
     }
 
     public function test_query_dasar_menyediakan_seluruh_alias_join_yang_dipakai_registry()
@@ -101,7 +112,10 @@ class CheckbookRegistryIntegrityTest extends TestCase
                 CheckbookQuery::base()->selectRaw("{$expr} as nilai")->first();
             }
         }
+    }
 
+    public function test_query_dasar_menjoin_types_pada_type_id()
+    {
         // types tidak dipakai registry satu pun, hanya Export. Dua baris diberi tipe
         // berbeda supaya join pada kolom yang salah tidak bisa cocok secara kebetulan
         // (semua id acuan bawaan factory bernilai 1).

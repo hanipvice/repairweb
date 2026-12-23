@@ -59,6 +59,11 @@ class ColumnRegistry
         return array_key_exists($key, self::COLUMNS);
     }
 
+    public static function label(string $key): string
+    {
+        return self::definition($key)['label'];
+    }
+
     public static function type(string $key): string
     {
         return self::definition($key)['type'];
@@ -113,6 +118,7 @@ class ColumnRegistry
     private static function definition(string $key): array
     {
         if (! self::has($key)) {
+            // kunci sengaja tidak disebut: masukan pengguna tidak boleh masuk ke log atau halaman error
             throw new InvalidArgumentException('Kolom Check Book tidak dikenal.');
         }
 
