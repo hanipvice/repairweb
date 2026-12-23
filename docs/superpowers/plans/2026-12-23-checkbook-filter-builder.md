@@ -441,7 +441,10 @@ Expected: FAIL — kelas `CheckbookFilter` belum ada.
 
 Ekspresi SQL persis seperti §7.4. Dua hal yang tidak ditentukan oleh signature:
 
-- `contain` harus meng-escape `%`, `_`, dan `\` pada nilai sebelum dibungkus `%...%`, lalu memakai `ESCAPE '\\'` pada klausa LIKE-nya.
+- `contain` harus meng-escape karakter wildcard pada nilai sebelum dibungkus `%...%`, lalu menyebut karakter escape-nya pada klausa LIKE.
+
+> **RULING T4-A (2026-12-23, saat pelaksanaan) — karakter escape-nya `|`, bukan `\`.**
+> Teks semula menyuruh meng-escape `%`, `_`, dan `\` lalu memakai `ESCAPE '\\'`. Itu bergantung pada `sql_mode`: di bawah `NO_BACKSLASH_ESCAPES` literal tersebut jadi dua backslash alih-alih satu karakter escape, dan **seluruh** filter `contain` error. Mode itu laten di MySQL 5.7 default, tapi ikut dalam `ANSI` dan diaktifkan sebagian penyedia hosting, sehingga kegagalannya berupa matinya seluruh pencarian `contain` di lingkungan yang tak terpikir diperiksa. Yang berlaku sekarang: escape `|`, `%`, dan `_` pada nilai dengan `|` diganti **lebih dulu**, lalu `ESCAPE '|'`. Backslash kini karakter biasa dan testnya dipertahankan atas dasar itu. **Jangan "kembalikan" bentuk lama.**
 - `<>`, `kosong`, dan `tidak kosong` memakai penjaga `IS NOT NULL AND TRIM(...) <> ''` seperti di §7.4 — bukan `COALESCE`.
 
 - [ ] **Step 4: Jalankan test, pastikan LULUS**
