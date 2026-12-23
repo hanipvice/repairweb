@@ -375,12 +375,22 @@ terlihat di kolom tidak akan ada di filternya. Mengambil nilai yang
 betul-betul muncul membuat setiap nama yang terlihat pasti bisa
 difilter, dan daftarnya terpelihara sendiri. *(Keputusan saya.)*
 
-**Received By dan Sales ACC dibatasi per posisi**, mengikuti yang sudah
+~~**Received By dan Sales ACC dibatasi per posisi**, mengikuti yang sudah
 dilakukan `create()` di controller yang sama: Sales ACC dari officer
-berposisi `Sales`, Received By dari `Reciever, Preparer`. Entri registry
-tipe `list` karena itu memuat penyaring sumber, bukan sekadar nama
-tabel. Tanpa ini, masing-masing dropdown memuat 7 nama yang mustahil
-cocok. *(Keputusan saya.)*
+berposisi `Sales`, Received By dari `Reciever, Preparer`.~~
+*(Keputusan saya — **dibatalkan saat pelaksanaan, lihat RULING T3-A**.)*
+
+**RULING T3-A (2026-12-23):** batasan posisi dihapus; daftar pilihan
+officer memuat officer yang benar-benar hadir di kolom tersebut, apa pun
+posisinya. Alasan: diukur di produksi, 30 baris memakai Received By
+berposisi `Sales` dan 35 baris memakai Sales ACC berposisi
+`Reciever, Preparer` (masing-masing satu officer berbeda). Batasan posisi
+membuat dua nama itu terlihat di grid tapi mustahil difilter — 65 dari
+2.044 baris. Ketidakcocokan itu sendiri kemungkinan besar galat entri,
+dan menyembunyikan namanya justru membuat masalah kualitas data tak
+terlihat. Entri registry tipe `list` tetap memuat penyaring sumber (nilai
+yang hadir di hasil join), bukan sekadar nama tabel. `create()` di
+controller tetap memisahkan per posisi: untuk entri data itu benar.
 
 ### 7.3 Operator per tipe
 

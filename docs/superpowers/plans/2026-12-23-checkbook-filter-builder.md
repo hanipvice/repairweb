@@ -242,7 +242,10 @@ public static function choices(string $key): array        // [] untuk tipe selai
 public static function searchableExpressions(): array     // untuk pencarian global
 ```
 
-`choices()` mengembalikan nilai **yang benar-benar muncul di hasil join** — `DISTINCT` lewat query dasar, bukan `SELECT` dari tabel acuan yang disaring `deleted_at` (§7.2). Untuk `pstaff_name` dan `cbstaff_name` hasilnya dibatasi posisi officer: `Reciever, Preparer` untuk Received By, `Sales` untuk Sales ACC, lewat `positions.nama_jabatan`. Task ini memakai fixture dari Task 2.
+`choices()` mengembalikan nilai **yang benar-benar muncul di hasil join** — `DISTINCT` lewat query dasar, bukan `SELECT` dari tabel acuan yang disaring `deleted_at` (§7.2). Task ini memakai fixture dari Task 2.
+
+> **RULING T3-A (2026-12-23, saat pelaksanaan) — batasan posisi officer DIHAPUS.**
+> Teks semula membatasi `pstaff_name` dan `cbstaff_name` per posisi (`Reciever, Preparer` untuk Received By, `Sales` untuk Sales ACC). Itu berbenturan dengan aturan "nilai yang benar-benar muncul di hasil join" di kalimat sebelumnya, dan aturan itu yang menang. Diukur di produksi: 30 baris memakai Received By berposisi `Sales` dan 35 baris memakai Sales ACC berposisi `Reciever, Preparer` — masing-masing satu officer berbeda. Dengan batasan posisi, dua nama itu terlihat di grid tapi mustahil difilter, menyentuh 65 dari 2.044 baris. Ketidakcocokan itu sendiri kemungkinan besar galat entri, dan memfilter nama tersebut justru cara menemukannya; menyembunyikannya membuat masalah kualitas data tak terlihat. `create()` di controller **tetap** memisahkan officer per posisi — untuk entri data pemisahan itu benar, dan tidak boleh diselaraskan dengan yang ini.
 
 Ke-26 kunci, label, ekspresi SQL, dan tipenya disalin dari tabel di §7.2 spec. `searchExpression()` mengembalikan `sqlExpression()` kecuali untuk `id`, yang mengembalikan `CAST(check_books.checkbook_id AS CHAR)` (§7.2). `operators()` mengikuti tabel §7.3.
 
@@ -325,13 +328,18 @@ public function test_daftar_pilihan_memuat_officer_yang_sudah_soft_deleted()
     $this->assertContains($nama, ColumnRegistry::choices('pstaff_name'));
 }
 
-public function test_received_by_dan_sales_acc_dibatasi_per_posisi()
+// RULING T3-A: test ini DIBALIK. Semula ia menuntut dropdown dibatasi per
+// posisi; sekarang ia menuntut officer yang hadir di kolom itu tetap bisa
+// dipilih sekalipun posisinya "salah". Kasusnya dibangun di fixture, bukan
+// mengandalkan data produksi.
+public function test_officer_dengan_posisi_lain_tetap_bisa_dipilih()
 {
-    // §5.5: dari 14 officer hidup, 7 Sales dan 7 Reciever,Preparer -- tanpa tumpang tindih
     $this->seedCheckbookFixture();
-    $this->assertEmpty(
-        array_intersect(ColumnRegistry::choices('pstaff_name'), ColumnRegistry::choices('cbstaff_name')),
-        'Dropdown memuat nama dari posisi yang mustahil cocok'
+    // fixture menaruh satu officer berposisi Sales di kolom Received By
+    $this->assertContains(
+        'OFFICER_SALES_DI_RECEIVED_BY',
+        ColumnRegistry::choices('cbstaff_name'),
+        'Nama yang tampak di grid wajib bisa difilter, apa pun posisinya'
     );
 }
 
