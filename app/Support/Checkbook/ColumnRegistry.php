@@ -3,6 +3,7 @@
 namespace App\Support\Checkbook;
 
 use InvalidArgumentException;
+use LogicException;
 
 /**
  * Sumber tunggal kolom Check Book yang bisa difilter, diurutkan, dan dicari.
@@ -76,7 +77,14 @@ class ColumnRegistry
     /** Hanya untuk kolom number; entri tanpa penanda sengaja gagal, bukan ditebak. */
     public static function storedAsText(string $key): bool
     {
-        return self::definition($key)['stored_as_text'];
+        $column = self::definition($key);
+
+        if (! isset($column['stored_as_text'])) {
+            // kunci aman disebut: definition() sudah memastikan ia berasal dari registry
+            throw new LogicException("Kolom Check Book '{$key}' tidak mendeklarasikan 'stored_as_text'; kolom bertipe number wajib mengisinya.");
+        }
+
+        return $column['stored_as_text'];
     }
 
     public static function sqlExpression(string $key): string

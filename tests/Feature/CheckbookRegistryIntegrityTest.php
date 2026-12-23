@@ -9,6 +9,7 @@ use App\Support\Checkbook\ColumnRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use LogicException;
 use Tests\Concerns\SeedsCheckbookFixture;
 use Tests\TestCase;
 
@@ -85,6 +86,15 @@ class CheckbookRegistryIntegrityTest extends TestCase
                 $this->addToAssertionCount(1);
             }
         }
+    }
+
+    public function test_kolom_tanpa_penanda_penyimpanan_gagal_dengan_pesan_yang_menyebut_kolomnya()
+    {
+        // 'mitra' bukan kolom angka, jadi tidak punya 'stored_as_text'
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage("Kolom Check Book 'mitra' tidak mendeklarasikan 'stored_as_text'; kolom bertipe number wajib mengisinya.");
+
+        ColumnRegistry::storedAsText('mitra');
     }
 
     public function test_label_diambil_dari_definisi_kolom()
