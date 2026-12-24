@@ -42,6 +42,8 @@ class UserManagementController extends Controller
                 $roleBadge = '<span class="badge badge-danger">Administrator</span>';
             } elseif ($user->role === 'staff') {
                 $roleBadge = '<span class="badge badge-success">Staff</span>';
+            } elseif ($user->role === 'teknisi') {
+                $roleBadge = '<span class="badge badge-warning">Teknisi</span>';
             } else {
                 $roleBadge = '<span class="badge badge-info">Viewer</span>';
             }
