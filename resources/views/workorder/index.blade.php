@@ -11,6 +11,15 @@
         <div class="alert alert-warning" role="alert">{{ session('peringatan') }}</div>
     @endif
 
+    @if (session('perhatian'))
+        <div class="alert alert-warning" role="alert">
+            Periksa part sebelum quotation dicetak:
+            @foreach (session('perhatian') as $kalimat)
+                <div>{{ $kalimat }}</div>
+            @endforeach
+        </div>
+    @endif
+
     <div class="card">
         {{--
         <div class="card-header" style="">

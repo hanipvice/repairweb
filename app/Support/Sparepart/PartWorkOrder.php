@@ -118,7 +118,8 @@ class PartWorkOrder
      * @param  array  $susunan  hasil susun()
      * @param  array  $harga  empat harga
      * @param  array  $namaBatal  hasil namaDibatalkan()
-     * @return array  'tanpaHarga' dan 'dikembalikan', masing-masing [indeks => true]
+     * @return array  'tanpaHarga', 'dikembalikan', dan 'hargaTanpaNama',
+     *                masing-masing [indeks => true]
      */
     public static function perhatian(array $susunan, array $harga, array $namaBatal): array
     {
@@ -142,7 +143,45 @@ class PartWorkOrder
             }
         }
 
-        return ['tanpaHarga' => $tanpaHarga, 'dikembalikan' => $dikembalikan];
+        // slot yang susun() lewati karena sudah berharga: harganya tetap tercetak
+        // di quotation walau keterangannya kosong
+        $hargaTanpaNama = [];
+        foreach ($susunan['nama'] as $i => $isi) {
+            if (self::berharga($harga[$i]) && self::kunci($isi) === '') {
+                $hargaTanpaNama[$i] = true;
+            }
+        }
+
+        return [
+            'tanpaHarga' => $tanpaHarga,
+            'dikembalikan' => $dikembalikan,
+            'hargaTanpaNama' => $hargaTanpaNama,
+        ];
+    }
+
+    /**
+     * Penanda perhatian() sebagai kalimat siap tampil, urut jenis lalu nomor slot.
+     * Form edit dan pesan setelah simpan memakainya bersama, supaya keduanya
+     * berbunyi sama.
+     *
+     * @param  array  $perhatian  hasil perhatian()
+     */
+    public static function kalimatPerhatian(array $perhatian): array
+    {
+        $akhiran = [
+            'tanpaHarga' => 'belum ada harga.',
+            'dikembalikan' => 'sudah dikembalikan.',
+            'hargaTanpaNama' => 'ada harga tapi nama kosong. Barisnya akan tercetak di quotation dengan keterangan kosong.',
+        ];
+
+        $kalimat = [];
+        foreach ($akhiran as $jenis => $kalimatnya) {
+            foreach (array_keys($perhatian[$jenis]) as $i) {
+                $kalimat[] = 'Part ' . ($i + 1) . ': ' . $kalimatnya;
+            }
+        }
+
+        return $kalimat;
     }
 
     /** Syaratnya sama dengan pdf/workorder.blade.php: tanpa ini baris part tidak tercetak. */

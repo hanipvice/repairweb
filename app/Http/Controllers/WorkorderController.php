@@ -185,12 +185,12 @@ class WorkorderController extends Controller
         // tampilkan susunan yang akan disimpan, supaya harga diketik untuk part yang benar
         $harga = [$wo->part_1_price, $wo->part_2_price, $wo->part_3_price, $wo->part_4_price];
         $partStok = $this->susunPartDariStok($id, [$wo->part_1_name, $wo->part_2_name, $wo->part_3_name, $wo->part_4_name], $harga);
-        $checkBookId = (int) CheckBook::where('checkbook_id', $id)->value('id');
-        $perhatian = PartWorkOrder::perhatian($partStok, $harga, PartWorkOrder::namaDibatalkan($checkBookId, $id));
+        $perhatian = $this->perhatianPart($id, $partStok, $harga);
 
         return view('workorder.edit',[
             'partStok'=>$partStok,
             'perhatian'=>$perhatian,
+            'kalimatPerhatian'=>PartWorkOrder::kalimatPerhatian($perhatian),
             'datawo'=> $wo,
             'wostatus'=>$wostatus,
             'listReciever'=>$listReciever,
@@ -239,10 +239,11 @@ class WorkorderController extends Controller
         $wo->email_to=$request->email_to;
 
         // nama part yang diambil teknisi mengisi slot tanpa nama dan harga; harga tetap dari admin
+        $harga = [$wo->part_1_price, $wo->part_2_price, $wo->part_3_price, $wo->part_4_price];
         $partStok = $this->susunPartDariStok(
             $id,
             [$wo->part_1_name, $wo->part_2_name, $wo->part_3_name, $wo->part_4_name],
-            [$wo->part_1_price, $wo->part_2_price, $wo->part_3_price, $wo->part_4_price]
+            $harga
         );
         foreach (array_keys($partStok['dariStok']) as $i) {
             $kolom = 'part_' . ($i + 1) . '_name';
@@ -261,18 +262,42 @@ class WorkorderController extends Controller
             $request->session()->flash('peringatan', 'CBID ' . $id . ': ada part yang diambil tetapi tidak muat di 4 baris part Work Order. Tidak masuk: ' . implode(', ', $partStok['sisa']) . '.');
         }
 
+        // part bisa masuk slot di tengah siklus sunting; tanpa pesan ini penandanya
+        // baru terlihat kalau formnya kebetulan dibuka ulang
+        $kalimatPerhatian = PartWorkOrder::kalimatPerhatian($this->perhatianPart($id, $partStok, $harga));
+        if ($kalimatPerhatian) {
+            $request->session()->flash('perhatian', $kalimatPerhatian);
+        }
+
         return redirect()->route('workorder');
     }
 
     /**
      * $cbid adalah check_books.checkbook_id (sama dengan work_orders.checkbook_id),
-     * sedangkan catatan stok menyimpan check_books.id.
+     * sedangkan catatan stok menyimpan check_books.id. Id baris itu ikut
+     * dikembalikan lewat kunci 'checkBookId' supaya pemanggil tidak mencarinya lagi.
      */
     private function susunPartDariStok($cbid, array $slot, array $harga): array
     {
         $checkBookId = (int) CheckBook::where('checkbook_id', $cbid)->value('id');
 
-        return PartWorkOrder::susun($slot, PartWorkOrder::namaDiambil($checkBookId), $harga);
+        return PartWorkOrder::susun($slot, PartWorkOrder::namaDiambil($checkBookId), $harga)
+            + ['checkBookId' => $checkBookId];
+    }
+
+    /**
+     * Slot yang perlu dilihat admin, dihitung dari susunan yang sama dengan yang
+     * disimpan.
+     *
+     * @param  array  $partStok  hasil susunPartDariStok()
+     */
+    private function perhatianPart($cbid, array $partStok, array $harga): array
+    {
+        return PartWorkOrder::perhatian(
+            $partStok,
+            $harga,
+            PartWorkOrder::namaDibatalkan($partStok['checkBookId'], $cbid)
+        );
     }
 
     public function export()

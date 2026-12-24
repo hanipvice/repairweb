@@ -143,15 +143,12 @@
                         </div>
                     @endif
 
-                    @if ($perhatian['tanpaHarga'] || $perhatian['dikembalikan'])
+                    @if ($kalimatPerhatian)
                         <div class="col-md-12">
                             <div class="alert alert-warning" role="alert">
                                 Periksa part sebelum quotation dicetak:
-                                @foreach (array_keys($perhatian['tanpaHarga']) as $i)
-                                    <div>Part {{ $i + 1 }}: belum ada harga.</div>
-                                @endforeach
-                                @foreach (array_keys($perhatian['dikembalikan']) as $i)
-                                    <div>Part {{ $i + 1 }}: sudah dikembalikan.</div>
+                                @foreach ($kalimatPerhatian as $kalimat)
+                                    <div>{{ $kalimat }}</div>
                                 @endforeach
                             </div>
                         </div>

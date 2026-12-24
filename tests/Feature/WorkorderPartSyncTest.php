@@ -387,6 +387,51 @@ class WorkorderPartSyncTest extends TestCase
         $this->simpanDariForm()->assertRedirect(route('workorder'));
     }
 
+    public function test_form_menandai_slot_berharga_yang_namanya_kosong()
+    {
+        // harga nyasar di slot kosong: quotation mencetak angkanya tanpa keterangan
+        $this->buatWorkOrder($this->checkBook->checkbook_id, [
+            'part_1_name' => 'Manual', 'part_1_price' => '100',
+            'part_2_price' => '750000',
+            'part_4_price' => '0',
+        ]);
+
+        $html = $this->form();
+
+        $this->assertStringContainsString('Part 2: ada harga tapi nama kosong', $html);
+        $this->assertStringContainsString('tercetak di quotation dengan keterangan kosong', $html);
+        // nama terisi, harga nol, dan slot kosong sama sekali tidak ditandai
+        foreach ([1, 3, 4] as $no) {
+            $this->assertStringNotContainsString('Part ' . $no . ': ada harga tapi nama kosong', $html);
+        }
+
+        // hanya peringatan, menyimpan tetap bisa
+        $this->simpanDariForm()->assertRedirect(route('workorder'));
+    }
+
+    public function test_penanda_part_ikut_muncul_setelah_work_order_disimpan()
+    {
+        // part masuk slot di tengah siklus sunting: form belum pernah menampilkannya
+        $this->buatWorkOrder($this->checkBook->checkbook_id);
+        $this->ambil('Lensa');
+
+        $respons = $this->simpan(['part_2_price' => 'Rp. 500.000']);
+
+        $respons->assertSessionHas('perhatian');
+        $this->actingAs($this->admin)->get(route('workorder'))
+            ->assertSee('Part 1: belum ada harga')
+            ->assertSee('Part 2: ada harga tapi nama kosong');
+    }
+
+    public function test_work_order_tanpa_penanda_tidak_memberi_pesan_perhatian()
+    {
+        $this->buatWorkOrder($this->checkBook->checkbook_id);
+        $this->ambil('Lensa');
+
+        $this->simpan(['part_1_name' => 'Lensa', 'part_1_price' => 'Rp. 100'])
+            ->assertSessionMissing('perhatian');
+    }
+
     public function test_form_menandai_part_yang_pengambilannya_dibatalkan()
     {
         $this->buatWorkOrder($this->checkBook->checkbook_id, ['part_3_name' => 'Manual']);
