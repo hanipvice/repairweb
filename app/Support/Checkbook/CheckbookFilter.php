@@ -140,25 +140,57 @@ class CheckbookFilter
         $query->whereRaw("({$sql})", $bindings, $boolean);
     }
 
+    /**
+     * Nilai hasil impor membawa pemisah baris di ujung: 4.494 dari 8.064 baris
+     * allproduct.MITRA berakhir CR. CR bukan spasi padding, jadi tanpa
+     * normalisasi '=' meleset dan '<>' justru meloloskan baris yang dimaksud.
+     * Pemisah baris dan tab dijadikan spasi, lalu spasi di kedua ujung dibuang.
+     * Sisi nilai dinormalkan dengan aturan sama di normalisasiTeks().
+     *
+     * CHAR(13/10/9), bukan '\r': literal berpenyangga backslash bergantung pada
+     * sql_mode NO_BACKSLASH_ESCAPES.
+     *
+     * @param string $expr ekspresi dari ColumnRegistry, jangan pernah masukan pengguna
+     */
+    public static function ekspresiTeks(string $expr): string
+    {
+        $bersih = "COALESCE({$expr}, '')";
+
+        foreach ([13, 10, 9] as $kode) {
+            $bersih = "REPLACE({$bersih}, CHAR({$kode}), ' ')";
+        }
+
+        return "TRIM({$bersih})";
+    }
+
+    /** Pasangan PHP dari ekspresiTeks(): keduanya harus memangkas hal yang sama. */
+    private static function normalisasiTeks(string $nilai): string
+    {
+        // trim dibatasi ' ' saja agar persis seperti TRIM() MySQL
+        return trim(str_replace(["\r", "\n", "\t"], ' ', $nilai), ' ');
+    }
+
     /** @return array [potongan SQL tanpa kurung luar, bindings] */
     private static function syaratTeks(string $expr, array $filter): array
     {
-        $terisi = "{$expr} IS NOT NULL AND TRIM({$expr}) <> ''";
-        $nilai = mb_strtolower($filter['value']);
+        // COALESCE di dalam ekspresiTeks() sudah menutup NULL, jadi tidak perlu IS NULL lagi
+        $teks = self::ekspresiTeks($expr);
+        $terisi = "{$teks} <> ''";
+        $nilai = mb_strtolower(self::normalisasiTeks($filter['value']));
 
         switch ($filter['operator']) {
             case 'contain':
                 // karakter escape '|' tidak bergantung pada sql_mode NO_BACKSLASH_ESCAPES
-                return ["LOWER(COALESCE({$expr}, '')) LIKE ? ESCAPE '|'", ['%' . self::escapeLike($nilai) . '%']];
+                return ["LOWER({$teks}) LIKE ? ESCAPE '|'", ['%' . self::escapeLike($nilai) . '%']];
 
             case '=':
-                return ["LOWER(COALESCE({$expr}, '')) = ?", [$nilai]];
+                return ["LOWER({$teks}) = ?", [$nilai]];
 
             case '<>':
-                return ["{$terisi} AND LOWER({$expr}) <> ?", [$nilai]];
+                return ["{$terisi} AND LOWER({$teks}) <> ?", [$nilai]];
 
             case 'kosong':
-                return ["{$expr} IS NULL OR TRIM({$expr}) = ''", []];
+                return ["{$teks} = ''", []];
 
             case 'tidak kosong':
                 return [$terisi, []];

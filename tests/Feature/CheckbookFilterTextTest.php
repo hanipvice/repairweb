@@ -221,6 +221,54 @@ class CheckbookFilterTextTest extends TestCase
         ]));
     }
 
+    public function test_sama_dengan_mengabaikan_pemisah_baris_di_ujung_nilai_tersimpan()
+    {
+        // 4.494 dari 8.064 baris allproduct.MITRA berakhir CR dari impor CSV;
+        // CR bukan spasi padding, jadi '=' meleset walau nilainya terlihat sama
+        $this->ubahMitra('pic_budi', "PT. Contoh Jaya\r");
+
+        $this->assertHasil(['pic_budi'], [$this->baris('mitra', '=', 'PT. Contoh Jaya')]);
+    }
+
+    public function test_tidak_sama_dengan_membuang_baris_yang_hanya_beda_spasi_di_ujung()
+    {
+        // gejala kedua dari sebab yang sama: barisnya justru ikut lolos
+        $this->ubahMitra('pic_budi', "PT. Contoh Jaya \r");
+
+        $hasil = $this->jalankanFilter([$this->baris('mitra', '<>', 'PT. Contoh Jaya')]);
+
+        $this->assertNotContains($this->ids['pic_budi'], $hasil);
+        $this->assertContains($this->ids['pic_lain'], $hasil);
+    }
+
+    public function test_sama_dengan_mengabaikan_spasi_di_ujung_nilai_yang_diketik()
+    {
+        $this->ubahMitra('pic_budi', 'PT. Contoh Jaya');
+
+        $this->assertHasil(['pic_budi'], [$this->baris('mitra', '=', '  PT. Contoh Jaya  ')]);
+    }
+
+    public function test_kosong_mencakup_nilai_yang_hanya_berisi_pemisah_baris()
+    {
+        $this->ubah('arc_9', ['pic_name' => "\r\n"]);
+        $this->ubah('arc_100', ['pic_name' => " \t "]);
+
+        $hasil = $this->jalankanFilter([$this->baris('pic_name', 'kosong', '')]);
+
+        $this->assertContains($this->ids['arc_9'], $hasil);
+        $this->assertContains($this->ids['arc_100'], $hasil);
+        $this->assertNotContains($this->ids['pic_budi'], $hasil);
+    }
+
+    private function ubahMitra(string $label, string $nilai): void
+    {
+        $allproductId = DB::table('check_books')
+            ->where('checkbook_id', $this->ids[$label])
+            ->value('allproduct_id');
+
+        DB::table('allproduct')->where('id', $allproductId)->update(['MITRA' => $nilai]);
+    }
+
     private function baris(string $column, string $operator, string $value): array
     {
         return ['column' => $column, 'operator' => $operator, 'value' => $value];
