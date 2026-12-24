@@ -14,7 +14,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Layar stok sparepart untuk admin/staff, termasuk pesan dan terima barang.
+ * Layar stok sparepart untuk admin/staff, termasuk pesan, terima, dan catat
+ * keluar barang.
  * Semua angka stok datang dari StokQuery; controller ini tidak menghitung
  * sendiri.
  */
@@ -25,7 +26,19 @@ class SparepartStokController extends Controller
 
     public function stok()
     {
-        return view('sparepart.stok', ['daftarJenis' => StokQuery::ringkasan()]);
+        // pilihan unit untuk catat keluar, hanya bagi yang boleh mencatatnya
+        $unitDiLemari = Auth::user()->canModifyData()
+            ? SparepartUnit::where('status', StatusUnit::DI_LEMARI)
+                ->orderBy('serial')
+                ->orderBy('id')
+                ->get(['id', 'sparepart_type_id', 'serial'])
+                ->groupBy('sparepart_type_id')
+            : collect();
+
+        return view('sparepart.stok', [
+            'daftarJenis' => StokQuery::ringkasan(),
+            'unitDiLemari' => $unitDiLemari,
+        ]);
     }
 
     public function perluDipesan()
@@ -121,6 +134,40 @@ class SparepartStokController extends Controller
         }, 3);
 
         return $this->berhasil($request, $data['jumlah'] . ' ' . $jenis->nama . ' masuk lemari.');
+    }
+
+    /**
+     * Part yang keluar bukan karena perbaikan. Sebab 'dipakai' sengaja ditolak:
+     * pengambilan hanya lewat SparepartAmbilController, yang mencatat siapa
+     * pengambilnya dan untuk unit apa.
+     */
+    public function keluar(Request $request)
+    {
+        $data = $request->validate([
+            'sparepart_unit_id' => ['required', 'integer'],
+            'sebab' => ['required', Rule::in(array_diff(StatusUnit::sebabKeluar(), [StatusUnit::SEBAB_DIPAKAI]))],
+            'keterangan' => ['required', 'string', 'max:500'],
+        ], [
+            'keterangan.required' => 'Isi keterangan: apa yang terjadi dengan part ini.',
+        ]);
+
+        $unit = DB::transaction(function () use ($data) {
+            $unit = SparepartUnit::where('id', $data['sparepart_unit_id'])->lockForUpdate()->first();
+
+            if (! $unit) {
+                abort(404, 'Unit part tidak ditemukan.');
+            }
+
+            // unit yang masih dipesan atau sudah keluar ditolak oleh pindahkan()
+            $this->pindahkan($unit, StatusUnit::KELUAR, $data['keterangan'], [
+                'sebab_keluar' => $data['sebab'],
+                'keterangan' => $data['keterangan'],
+            ]);
+
+            return $unit;
+        }, 3);
+
+        return $this->berhasil($request, $unit->jenis->nama . ' tercatat ' . $data['sebab'] . '.');
     }
 
     public function batas(Request $request, $id)
@@ -234,6 +281,8 @@ class SparepartStokController extends Controller
             'sparepart_unit_id' => $unit->id,
             'dari_status' => $dari,
             'ke_status' => $unit->status,
+            // hanya terisi pada unit yang keluar
+            'sebab' => $unit->sebab_keluar,
             'keterangan' => $keterangan,
             'user_id' => Auth::id(),
         ]);

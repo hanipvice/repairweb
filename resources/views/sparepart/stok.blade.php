@@ -7,6 +7,17 @@
 @stop
 
 @section('content')
+    @php($bolehUbah = auth()->user()->canModifyData())
+    @php($bolehAturBatas = auth()->user()->isAdministrator())
+
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    @if (session('berhasil'))
+        <div class="alert alert-success" role="status">{{ session('berhasil') }}</div>
+    @endif
+
+    <div class="alert alert-danger d-none" role="alert" id="batas-gagal"></div>
+
     <div class="card">
         <div class="card-body">
             <div class="mb-3">
@@ -27,6 +38,9 @@
                             <th>Dipesan</th>
                             <th>Batas Minimum</th>
                             <th>Keterangan</th>
+                            @if ($bolehUbah)
+                                <th>Aksi</th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody>
@@ -38,12 +52,34 @@
                                 <td>{{ $jenis->berseri ? 'Ya' : 'Tidak' }}</td>
                                 <td>{{ $jenis->sisa }}</td>
                                 <td>{{ $jenis->dipesan }}</td>
-                                <td>{{ $jenis->batas_minimum ?? '-' }}</td>
+                                <td data-order="{{ $jenis->batas_minimum ?? -1 }}" data-search="{{ $jenis->batas_minimum }}">
+                                    @if ($bolehAturBatas)
+                                        <form class="form-batas form-inline flex-nowrap" data-url="{{ route('sparepart.batas', $jenis->id) }}">
+                                            {{-- dikosongkan = jenis ini tidak pernah ditandai menipis; 0 = ditandai saat habis --}}
+                                            <input type="number" name="batas_minimum" class="form-control form-control-sm mr-1"
+                                                   style="width: 5rem" min="0" max="65535" step="1" placeholder="-"
+                                                   value="{{ $jenis->batas_minimum }}"
+                                                   aria-label="Batas minimum {{ $jenis->nama }}">
+                                            <button type="submit" class="btn btn-outline-primary btn-sm">Simpan</button>
+                                        </form>
+                                    @else
+                                        {{ $jenis->batas_minimum ?? '-' }}
+                                    @endif
+                                </td>
                                 <td>
                                     @if ($jenis->menipis)
                                         <span class="badge badge-warning">Menipis</span>
                                     @endif
                                 </td>
+                                @if ($bolehUbah)
+                                    <td>
+                                        @if ($jenis->sisa > 0)
+                                            <button type="button" class="btn btn-outline-danger btn-sm text-nowrap tombol-keluar"
+                                                    data-jenis="{{ $jenis->id }}" data-nama="{{ $jenis->nama }}"
+                                                    data-berseri="{{ $jenis->berseri ? 1 : 0 }}">Catat keluar</button>
+                                        @endif
+                                    </td>
+                                @endif
                             </tr>
                         @endforeach
                     </tbody>
@@ -51,6 +87,48 @@
             </div>
         </div>
     </div>
+
+    @if ($bolehUbah)
+        <div class="modal fade" id="modal-keluar" tabindex="-1" aria-labelledby="judul-keluar" aria-hidden="true">
+            <div class="modal-dialog">
+                <form class="modal-content" id="form-keluar">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="judul-keluar"></h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-danger d-none" role="alert" id="keluar-gagal"></div>
+                        <p class="text-muted">Untuk perbaikan, pakai layar Ambil Part.</p>
+
+                        {{-- jenis tak berseri: unitnya tak bisa dibedakan, pilihan ini disembunyikan --}}
+                        <div class="form-group" id="isian-unit">
+                            <label for="keluar-unit">Nomor seri</label>
+                            <select id="keluar-unit" class="form-control"></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="keluar-sebab">Sebab</label>
+                            <select id="keluar-sebab" class="form-control" required>
+                                <option value="">Pilih sebab</option>
+                                <option value="{{ \App\Support\Sparepart\StatusUnit::SEBAB_HILANG }}">Hilang</option>
+                                <option value="{{ \App\Support\Sparepart\StatusUnit::SEBAB_RUSAK }}">Rusak</option>
+                                <option value="{{ \App\Support\Sparepart\StatusUnit::SEBAB_DIKEMBALIKAN }}">Dikembalikan ke principal</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="keluar-keterangan">Keterangan</label>
+                            <textarea id="keluar-keterangan" class="form-control" rows="3" maxlength="500" required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
+                        <button type="submit" class="btn btn-primary" id="simpan-keluar">Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
 @stop
 
 @section('css')
@@ -67,6 +145,70 @@
                 pageLength: 100,
                 order: [[0, 'asc']]
             });
+
+            @if ($bolehUbah)
+            function kirim(url, metode, data, $tombol, $gagal) {
+                $tombol.prop('disabled', true);
+                $gagal.addClass('d-none');
+
+                $.ajax({
+                    url: url,
+                    method: metode,
+                    data: data,
+                    headers: {'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')}
+                }).done(function () {
+                    window.location.reload();
+                }).fail(function (xhr) {
+                    var isi = xhr.responseJSON || {};
+                    var pesan = isi.errors
+                        ? $.map(isi.errors, function (daftar) { return daftar[0]; }).join(' ')
+                        : (isi.message || 'Gagal menyimpan. Periksa sambungan lalu coba lagi.');
+
+                    $gagal.text(pesan).removeClass('d-none');
+                    // isian batas bisa jauh di bawah kotak pesannya
+                    $gagal[0].scrollIntoView({block: 'nearest'});
+                    $tombol.prop('disabled', false);
+                });
+            }
+
+            @if ($bolehAturBatas)
+            // delegasi: DataTables menggambar ulang barisnya
+            $(document).on('submit', '.form-batas', function (e) {
+                e.preventDefault();
+
+                kirim($(this).data('url'), 'PUT', {batas_minimum: $(this).find('input').val()},
+                    $(this).find('button'), $('#batas-gagal'));
+            });
+            @endif
+
+            var unitDiLemari = @json($unitDiLemari);
+
+            $(document).on('click', '.tombol-keluar', function () {
+                var berseri = $(this).data('berseri') === 1;
+                var $unit = $('#keluar-unit').empty();
+
+                $.each(unitDiLemari[$(this).data('jenis')] || [], function (i, unit) {
+                    $unit.append($('<option>').val(unit.id).text(unit.serial || 'Tanpa nomor seri (#' + unit.id + ')'));
+                });
+
+                $('#form-keluar')[0].reset();
+                $('#keluar-gagal').addClass('d-none');
+                $('#simpan-keluar').prop('disabled', false);
+                $('#judul-keluar').text('Catat keluar: ' + $(this).data('nama'));
+                $('#isian-unit').toggleClass('d-none', !berseri);
+                $('#modal-keluar').modal('show');
+            });
+
+            $('#form-keluar').on('submit', function (e) {
+                e.preventDefault();
+
+                kirim(@json(route('sparepart.keluar')), 'POST', {
+                    sparepart_unit_id: $('#keluar-unit').val(),
+                    sebab: $('#keluar-sebab').val(),
+                    keterangan: $('#keluar-keterangan').val()
+                }, $('#simpan-keluar'), $('#keluar-gagal'));
+            });
+            @endif
         });
     </script>
 @stop
