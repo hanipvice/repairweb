@@ -173,7 +173,7 @@ lurus: baris menjadi baris.
 
 Harganya: menerima 20 kabel LCD membuat 20 baris yang isinya sama. Ditangani di
 layar penerimaan — admin mengisi jumlah sekali, aplikasi yang membuat barisnya.
-Jumlah baris awal 693 dan tumbuh pelan; tidak relevan bagi MySQL pada skala ini.
+Jumlah baris awal 687 dan tumbuh pelan; tidak relevan bagi MySQL pada skala ini.
 
 ### B. Kartu stok dengan jumlah
 
@@ -183,7 +183,7 @@ pergerakan. Lebih ringkas untuk barang tak berseri.
 Ditolak karena identitas tiap unit hilang, dan justru di situlah data Sumitomo
 paling rapi: `S/N Part` tercatat bersama WO dan nomor seri splicer. Hubungan itu
 harus ditempel lewat tabel tambahan, yang akhirnya mengembalikan rancangan ke
-bentuk A lewat jalan memutar. Impor dari Excel juga tidak lurus: 693 baris harus
+bentuk A lewat jalan memutar. Impor dari Excel juga tidak lurus: 687 baris harus
 dirombak menjadi jumlah plus riwayat.
 
 ### C. Campuran
@@ -192,7 +192,7 @@ Part berseri memakai A, yang tak berseri memakai B, ditentukan per jenis part.
 
 Ditolak karena setiap layar dan setiap aturan jadi punya dua jalur: dua cara
 menampilkan stok, dua cara mengambil, dua cara menerima, dua kali test. Untuk
-katalog 69 jenis part, itu mesin yang jauh lebih besar daripada masalahnya.
+katalog 92 jenis part, itu mesin yang jauh lebih besar daripada masalahnya.
 
 ---
 
@@ -200,7 +200,7 @@ katalog 69 jenis part, itu mesin yang jauh lebih besar daripada masalahnya.
 
 ### 7.1 Data
 
-**Jenis part (data induk).** Satu baris per jenis, 69 baris awal. Isinya: nama,
+**Jenis part (data induk).** Satu baris per jenis, 92 baris awal. Isinya: nama,
 merek, model splicer yang cocok (Z2C, Z1C, T400S, FST-16S, SD-400S, SD-600S,
 Accessories), penanda berseri atau tidak, dan **batas minimum**. Tidak ada
 harga.
@@ -241,7 +241,7 @@ pembatalannya meninggalkan jejak. Teknisi boleh membatalkan pengambilannya
 sendiri selama Check Book-nya masih dalam perbaikan; staff dan administrator
 boleh membatalkan yang mana pun.
 
-**Koreksi hitungan awal.** Impor memuat 693 baris "Stock" sebagai kebenaran awal,
+**Koreksi hitungan awal.** Impor memuat 687 baris "Stock" sebagai kebenaran awal,
 padahal premis seluruh pekerjaan ini adalah bahwa spreadsheet itu sudah meleset
 dari isi lemari. Tidak perlu layar khusus: setelah hitung fisik pertama,
 selisihnya dirapikan dengan dua tindakan yang sudah ada — **keluar dengan sebab
@@ -254,12 +254,17 @@ menyentuh Check Book, Work Order, katalog produk, atau pengaturan apa pun —
 ditegakkan di server lewat `DenyViewerWrites` yang sadar-wilayah (bagian 5),
 bukan dengan menambahkannya ke `canModifyData()`.
 
-| | lihat stok | catat ambil | batal ambil | terima barang | tandai dipesan | batal pesan | catat hilang/rusak/kembali | atur batas |
-|---|---|---|---|---|---|---|---|---|
-| teknisi | ya | ya | miliknya sendiri | tidak | tidak | tidak | tidak | tidak |
-| staff | ya | ya | ya | ya | ya | ya | ya | tidak |
-| administrator | ya | ya | ya | ya | ya | ya | ya | ya |
-| viewer | ya | tidak | tidak | tidak | tidak | tidak | tidak | tidak |
+| | lihat stok | catat ambil | batal ambil | terima barang | tandai dipesan | batal pesan | catat hilang/rusak/kembali | kembalikan ke lemari | atur batas | kelola jenis |
+|---|---|---|---|---|---|---|---|---|---|---|
+| teknisi | ya | ya | miliknya sendiri | tidak | tidak | tidak | tidak | tidak | tidak | tidak |
+| staff | ya | ya | ya | ya | ya | ya | ya | ya | tidak | tidak |
+| administrator | ya | ya | ya | ya | ya | ya | ya | ya | ya | ya |
+| viewer | ya | tidak | tidak | tidak | tidak | tidak | tidak | tidak | tidak | tidak |
+
+"kembalikan ke lemari" adalah koreksi atas catat keluar (part yang dikira hilang
+ketemu lagi), bukan pengembalian ke principal yang ada di kolom sebelumnya.
+"kelola jenis" adalah tambah dan sunting jenis part, termasuk merek dan model
+cocok yang tidak pernah diisi impor.
 
 ### 7.3 Layar
 
@@ -359,9 +364,9 @@ dan punya mode **coba-dulu** yang melaporkan hasil tanpa menulis apa pun.
 Kedua workbook harus disalin dulu ke dalam repo di tempat yang tidak ikut
 ter-commit; aslinya ada di folder Unduhan dan tidak ada di repositori.
 
-Yang diambil: baris berstatus `Stock` dan `Used` (693 + 77). Baris `Label`
+Yang diambil: baris berstatus `Stock` dan `Used` (687 + 75). Baris `Label`
 adalah kepala kelompok, bukan barang, dan nama di kolom Customer pada baris itu
-adalah nama jenis part — dari situlah 69 jenis part dibentuk.
+adalah nama jenis part — dari situlah 92 jenis part dibentuk.
 
 Bentuk kedua workbook tidak sama dan harus diperlakukan terpisah:
 
@@ -430,7 +435,7 @@ membatalkannya:
    Check Book masih dalam perbaikan; staff dan admin bebas.
 8. Daftar langkah pertama mencakup tiga status perbaikan dan tidak disaring per
    teknisi.
-9. Batas minimum boleh kosong; fitur tetap jalan sebelum 69 batas terisi.
+9. Batas minimum boleh kosong; fitur tetap jalan sebelum 92 batas terisi.
 10. Daftar stok berdiri sendiri sebagai layar lihat-saja, terpisah dari alur
     ambil.
 11. Part kelima dan seterusnya pada satu Work Order tetap tercatat di stok tapi
@@ -440,6 +445,13 @@ membatalkannya:
 13. Tabel `parts` dan `detail_work_orders` yang telantar tidak dipakai ulang dan
     tidak dihapus dalam pekerjaan ini. Bentuknya tidak cocok, dan menghapusnya
     adalah pekerjaan tersendiri.
+14. Part sheet `SP Sendun` dan `SP Tumtec` dipisah per mesin lewat akhiran nama
+    (`PembacaWorkbook::AKHIRAN_MESIN`), bukan disatukan menurut nama partnya.
+    Keputusan pengguna: part kedua mesin itu tidak bisa saling menggantikan,
+    jadi satu nama yang sama di dua sheet adalah dua barang. Akhiran diberikan
+    ke semua jenis dari kedua sheet, bukan hanya yang sekarang kembar, supaya
+    nama kembar yang datang kemudian tidak mengubah nama jenis yang sudah
+    diimpor. Karena itulah jumlah jenis menjadi 92, bukan 68.
 
 ## 10. Diserahkan ke pembangun
 
@@ -448,7 +460,7 @@ membatalkannya:
 - Cara `DenyViewerWrites` mengenali wilayah stok (daftar pola route, atau
   pemeriksaan kemampuan per peran).
 - Apakah daftar stok memakai DataTables server-side atau cukup render biasa
-  (69 baris).
+  (92 baris).
 - Tata letak layar ponsel teknisi dalam Bootstrap 4.6.
 - Cara menyusun fixture test tanpa menyentuh data pribadi.
 

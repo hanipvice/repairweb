@@ -654,7 +654,7 @@ git commit -m "feat(stok): perintah impor dari dua workbook sparepart" -- app te
 php artisan stok:impor --coba-dulu
 ```
 
-Expected: ringkasan menyebut sekitar 69 jenis part, 693 unit `di_lemari`, 77 unit `keluar/dipakai`, dan daftar yang tidak tersambung ke Check Book. Laporkan angkanya apa adanya — kalau meleset dari harapan ini, itu temuan tentang data, bukan kegagalan yang harus ditutupi.
+Expected: ringkasan menyebut 92 jenis part, 687 unit `di_lemari`, 75 unit `keluar/dipakai`, dan daftar yang tidak tersambung ke Check Book. Laporkan angkanya apa adanya — kalau meleset dari harapan ini, itu temuan tentang data, bukan kegagalan yang harus ditutupi.
 
 ---
 
