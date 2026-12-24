@@ -58,6 +58,46 @@ class UserManagementRoleTeknisiTest extends TestCase
         $this->assertSame('<span class="badge badge-warning">Teknisi</span>', $baris['role']);
     }
 
+    /**
+     * Aturan 'in:' di store() dan update() adalah satu-satunya gerbang untuk
+     * membuat akun teknisi pertama. Belum ada satu pun user teknisi di produksi,
+     * jadi kalau aturan itu mundur seluruh fitur stok jadi tidak terjangkau.
+     *
+     * @test
+     */
+    public function administrator_bisa_menyimpan_user_baru_berperan_teknisi()
+    {
+        $this->actingAs($this->admin())
+            ->post(route('user-management.store'), [
+                'name' => 'Teknisi Baru',
+                'email' => 'teknisi.baru@example.test',
+                'password' => 'rahasia123',
+                'password_confirmation' => 'rahasia123',
+                'role' => 'teknisi',
+            ])
+            ->assertRedirect(route('user-management'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('teknisi', User::where('email', 'teknisi.baru@example.test')->value('role'));
+    }
+
+    /** @test */
+    public function administrator_bisa_mengubah_peran_user_menjadi_teknisi()
+    {
+        $user = User::factory()->create(['role' => 'viewer']);
+
+        $this->actingAs($this->admin())
+            ->put(route('user-management.update', $user->id), [
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => 'teknisi',
+            ])
+            ->assertRedirect(route('user-management'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('teknisi', $user->fresh()->role);
+    }
+
     /** @test */
     public function form_edit_tidak_jatuh_ke_administrator_bila_peran_tak_ada_di_option()
     {
