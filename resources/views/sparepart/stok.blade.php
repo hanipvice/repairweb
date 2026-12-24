@@ -78,6 +78,11 @@
                                                     data-jenis="{{ $jenis->id }}" data-nama="{{ $jenis->nama }}"
                                                     data-berseri="{{ $jenis->berseri ? 1 : 0 }}">Catat keluar</button>
                                         @endif
+                                        @if (isset($unitDicatatKeluar[$jenis->id]))
+                                            <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap tombol-kembalikan"
+                                                    data-jenis="{{ $jenis->id }}" data-nama="{{ $jenis->nama }}"
+                                                    data-templat="pilihan-kembali">Kembalikan</button>
+                                        @endif
                                     </td>
                                 @endif
                             </tr>
@@ -128,6 +133,58 @@
                 </form>
             </div>
         </div>
+
+        <div class="modal fade" id="modal-kembali" tabindex="-1" aria-labelledby="judul-kembali" aria-hidden="true">
+            <div class="modal-dialog">
+                <form class="modal-content" id="form-kembali">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="judul-kembali"></h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-danger d-none" role="alert" id="kembali-gagal"></div>
+
+                        <div class="form-group">
+                            <label for="kembali-unit">Unit yang kembali</label>
+                            <select id="kembali-unit" class="form-control" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="kembali-keterangan">Keterangan</label>
+                            <textarea id="kembali-keterangan" class="form-control" rows="3" maxlength="500" required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
+                        <button type="submit" class="btn btn-primary" id="simpan-kembali">Kembalikan ke lemari</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {{-- pilihan unit per jenis, disalin ke modal saat tombolnya diketuk --}}
+        @foreach ($daftarJenis as $jenis)
+            @if (isset($unitDiLemari[$jenis->id]))
+                <template id="pilihan-keluar-{{ $jenis->id }}">
+                    {{-- tanpa pilihan kosong, nomor seri pertama terpilih sendiri dan bisa salah hapus --}}
+                    @if ($jenis->berseri)
+                        <option value="">Pilih nomor seri</option>
+                    @endif
+                    @foreach ($unitDiLemari[$jenis->id] as $unit)
+                        <option value="{{ $unit->id }}">{{ $unit->serial ?: 'Tanpa nomor seri (#' . $unit->id . ')' }}</option>
+                    @endforeach
+                </template>
+            @endif
+            @if (isset($unitDicatatKeluar[$jenis->id]))
+                <template id="pilihan-kembali-{{ $jenis->id }}">
+                    <option value="">Pilih unit</option>
+                    @foreach ($unitDicatatKeluar[$jenis->id] as $unit)
+                        <option value="{{ $unit->id }}">{{ $unit->serial ?: '#' . $unit->id }} — {{ $unit->sebab_keluar }}: {{ \Illuminate\Support\Str::limit($unit->keterangan, 60) }}</option>
+                    @endforeach
+                </template>
+            @endif
+        @endforeach
     @endif
 @stop
 
@@ -181,16 +238,10 @@
             });
             @endif
 
-            var unitDiLemari = @json($unitDiLemari);
-
             $(document).on('click', '.tombol-keluar', function () {
                 var berseri = $(this).data('berseri') === 1;
-                var $unit = $('#keluar-unit').empty();
-
-                $.each(unitDiLemari[$(this).data('jenis')] || [], function (i, unit) {
-                    $unit.append($('<option>').val(unit.id).text(unit.serial || 'Tanpa nomor seri (#' + unit.id + ')'));
-                });
-
+                $('#keluar-unit').html($('#pilihan-keluar-' + $(this).data('jenis')).html())
+                    .prop('required', berseri);
                 $('#form-keluar')[0].reset();
                 $('#keluar-gagal').addClass('d-none');
                 $('#simpan-keluar').prop('disabled', false);
@@ -207,6 +258,24 @@
                     sebab: $('#keluar-sebab').val(),
                     keterangan: $('#keluar-keterangan').val()
                 }, $('#simpan-keluar'), $('#keluar-gagal'));
+            });
+
+            $(document).on('click', '.tombol-kembalikan', function () {
+                $('#kembali-unit').html($('#' + $(this).data('templat') + '-' + $(this).data('jenis')).html());
+                $('#form-kembali')[0].reset();
+                $('#kembali-gagal').addClass('d-none');
+                $('#simpan-kembali').prop('disabled', false);
+                $('#judul-kembali').text('Kembalikan ke lemari: ' + $(this).data('nama'));
+                $('#modal-kembali').modal('show');
+            });
+
+            $('#form-kembali').on('submit', function (e) {
+                e.preventDefault();
+
+                kirim(@json(route('sparepart.kembali')), 'POST', {
+                    sparepart_unit_id: $('#kembali-unit').val(),
+                    keterangan: $('#kembali-keterangan').val()
+                }, $('#simpan-kembali'), $('#kembali-gagal'));
             });
             @endif
         });

@@ -217,6 +217,20 @@ class SparepartPesanTerimaTest extends TestCase
         $this->terima('mainboard_z2c', 1, ['serial' => ['S3']])->assertOk();
     }
 
+    public function test_nomor_seri_yang_sama_boleh_dipakai_jenis_lain()
+    {
+        // principal berbeda punya ruang nomor seri sendiri-sendiri
+        $lain = SparepartType::factory()->create(['nama' => 'Mainboard Sendun', 'berseri' => true])->id;
+
+        $this->postJson('sparepart/terima', ['sparepart_type_id' => $lain, 'jumlah' => 1, 'serial' => ['S1']])
+            ->assertOk();
+        $this->assertSame(1, StokQuery::sisaDiLemari($lain));
+
+        // di jenisnya sendiri tetap ditolak
+        $this->postJson('sparepart/terima', ['sparepart_type_id' => $lain, 'jumlah' => 1, 'serial' => ['S1']])
+            ->assertStatus(422)->assertJsonValidationErrors('serial');
+    }
+
     public function test_batas_minimum_hanya_boleh_diubah_administrator()
     {
         $url = 'sparepart/jenis/' . $this->jenis['kabel_lcd'] . '/batas';

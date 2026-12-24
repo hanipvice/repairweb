@@ -23,8 +23,9 @@ class StatusUnit
         self::DIPESAN => [self::DI_LEMARI, self::BATAL],
         self::BATAL => [],
         self::DI_LEMARI => [self::KELUAR],
-        // kembali ke lemari hanya untuk pembatalan pengambilan; pembatasan
-        // sebab keluarnya menjadi tugas pemanggil
+        // kembali ke lemari untuk dua hal: batal ambil (sebab dipakai) dan
+        // koreksi catat keluar (hilang, rusak, dikembalikan). Pembatasan sebab
+        // keluarnya menjadi tugas pemanggil
         self::KELUAR => [self::DI_LEMARI],
     ];
 

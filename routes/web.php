@@ -96,13 +96,14 @@ Route::post('getproductinformationdetail',[CheckbookController::class,'getproduc
 Route::get('sparepart/stok', [SparepartStokController::class,'stok'])->name('sparepart.stok')->middleware('auth');
 Route::get('sparepart/perlu-dipesan', [SparepartStokController::class,'perluDipesan'])->name('sparepart.perlu-dipesan')->middleware('auth');
 
-// Pesan, batal pesan, terima barang, dan catat keluar: staff dan administrator,
-// ditahan DenyViewerWrites. Batas minimum khusus administrator, dan karena middleware itu
+// Pesan, batal pesan, terima barang, catat keluar, dan kembalikan: staff dan
+// administrator, ditahan DenyViewerWrites. Batas minimum khusus administrator, dan karena middleware itu
 // meloloskan staff, 'role:' di route inilah yang menahannya.
 Route::post('sparepart/pesan', [SparepartStokController::class,'pesan'])->name('sparepart.pesan')->middleware('auth');
 Route::delete('sparepart/pesan', [SparepartStokController::class,'batalPesan'])->name('sparepart.pesan.batal')->middleware('auth');
 Route::post('sparepart/terima', [SparepartStokController::class,'terima'])->name('sparepart.terima')->middleware('auth');
 Route::post('sparepart/keluar', [SparepartStokController::class,'keluar'])->name('sparepart.keluar')->middleware('auth');
+Route::post('sparepart/kembali', [SparepartStokController::class,'kembali'])->name('sparepart.kembali')->middleware('auth');
 Route::put('sparepart/jenis/{id}/batas', [SparepartStokController::class,'batas'])->name('sparepart.batas')->middleware(['auth', 'role:administrator'])->whereNumber('id');
 
 // Ambil part (teknisi). 'auth' wajib di setiap route di bawah sparepart/ambil:

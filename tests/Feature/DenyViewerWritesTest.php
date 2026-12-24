@@ -151,7 +151,7 @@ class DenyViewerWritesTest extends TestCase
             ['PUT', '/workorder/1'], ['POST', '/product'], ['POST', '/importproduct'],
             ['POST', '/brand'], ['DELETE', '/officer/1'],
             ['POST', '/sparepart/terima'], ['POST', '/sparepart/pesan'],
-            ['POST', '/sparepart/keluar'], ['PUT', '/sparepart/jenis/3/batas'],
+            ['POST', '/sparepart/keluar'], ['POST', '/sparepart/kembali'], ['PUT', '/sparepart/jenis/3/batas'],
         ];
 
         foreach ($jalurTerlarang as list($method, $uri)) {

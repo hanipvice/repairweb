@@ -14,8 +14,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Layar stok sparepart untuk admin/staff, termasuk pesan, terima, dan catat
- * keluar barang.
+ * Layar stok sparepart untuk admin/staff, termasuk pesan, terima, catat keluar
+ * barang, dan mengembalikannya ke lemari.
  * Semua angka stok datang dari StokQuery; controller ini tidak menghitung
  * sendiri.
  */
@@ -26,18 +26,19 @@ class SparepartStokController extends Controller
 
     public function stok()
     {
-        // pilihan unit untuk catat keluar, hanya bagi yang boleh mencatatnya
-        $unitDiLemari = Auth::user()->canModifyData()
-            ? SparepartUnit::where('status', StatusUnit::DI_LEMARI)
-                ->orderBy('serial')
-                ->orderBy('id')
-                ->get(['id', 'sparepart_type_id', 'serial'])
-                ->groupBy('sparepart_type_id')
-            : collect();
+        // pilihan unit untuk catat keluar dan kembalikan, hanya bagi yang boleh
+        $unitDiLemari = $unitDicatatKeluar = collect();
+
+        if (Auth::user()->canModifyData()) {
+            $unitDiLemari = $this->unitPerJenis(SparepartUnit::where('status', StatusUnit::DI_LEMARI));
+            $unitDicatatKeluar = $this->unitPerJenis(SparepartUnit::where('status', StatusUnit::KELUAR)
+                ->whereIn('sebab_keluar', $this->sebabBukanPerbaikan()));
+        }
 
         return view('sparepart.stok', [
             'daftarJenis' => StokQuery::ringkasan(),
             'unitDiLemari' => $unitDiLemari,
+            'unitDicatatKeluar' => $unitDicatatKeluar,
         ]);
     }
 
@@ -109,7 +110,7 @@ class SparepartStokController extends Controller
         $jenis = DB::transaction(function () use ($data) {
             $jenis = $this->kunciJenis($data['sparepart_type_id']);
             $jumlah = (int) $data['jumlah'];
-            $serial = $jenis->berseri ? $this->periksaSerial($data['serial'] ?? [], $jumlah) : [];
+            $serial = $jenis->berseri ? $this->periksaSerial($jenis, $data['serial'] ?? [], $jumlah) : [];
             $dipesan = $this->pesananTerbuka($jenis);
             $hariIni = now('Asia/Jakarta')->toDateString();
 
@@ -145,7 +146,7 @@ class SparepartStokController extends Controller
     {
         $data = $request->validate([
             'sparepart_unit_id' => ['required', 'integer'],
-            'sebab' => ['required', Rule::in(array_diff(StatusUnit::sebabKeluar(), [StatusUnit::SEBAB_DIPAKAI]))],
+            'sebab' => ['required', Rule::in($this->sebabBukanPerbaikan())],
             'keterangan' => ['required', 'string', 'max:500'],
         ], [
             'keterangan.required' => 'Isi keterangan: apa yang terjadi dengan part ini.',
@@ -170,6 +171,44 @@ class SparepartStokController extends Controller
         return $this->berhasil($request, $unit->jenis->nama . ' tercatat ' . $data['sebab'] . '.');
     }
 
+    /**
+     * Koreksi atas catat keluar: unit yang dikira hilang ketemu lagi, atau yang
+     * dikirim ke principal kembali. Unit 'dipakai' tidak lewat sini, itu urusan
+     * batal ambil.
+     */
+    public function kembali(Request $request)
+    {
+        $data = $request->validate([
+            'sparepart_unit_id' => ['required', 'integer'],
+            'keterangan' => ['required', 'string', 'max:500'],
+        ], [
+            'keterangan.required' => 'Isi keterangan: kenapa part ini kembali ke lemari.',
+        ]);
+
+        $unit = DB::transaction(function () use ($data) {
+            $unit = SparepartUnit::where('id', $data['sparepart_unit_id'])->lockForUpdate()->first();
+
+            if (! $unit) {
+                abort(404, 'Unit part tidak ditemukan.');
+            }
+
+            if ($unit->status !== StatusUnit::KELUAR
+                || ! in_array($unit->sebab_keluar, $this->sebabBukanPerbaikan(), true)) {
+                abort(409, 'Unit ini tidak sedang tercatat hilang, rusak, atau dikembalikan.');
+            }
+
+            // sebab dan keterangan lamanya tetap terbaca di riwayat
+            $this->pindahkan($unit, StatusUnit::DI_LEMARI, $data['keterangan'], [
+                'sebab_keluar' => null,
+                'keterangan' => null,
+            ]);
+
+            return $unit;
+        }, 3);
+
+        return $this->berhasil($request, $unit->jenis->nama . ' kembali ke lemari.');
+    }
+
     public function batas(Request $request, $id)
     {
         $data = $request->validate([
@@ -181,6 +220,18 @@ class SparepartStokController extends Controller
         $jenis->update(['batas_minimum' => $data['batas_minimum']]);
 
         return $this->berhasil($request, 'Batas minimum ' . $jenis->nama . ' disimpan.');
+    }
+
+    /** Sebab keluar yang dicatat dari layar stok: semua kecuali 'dipakai'. */
+    private function sebabBukanPerbaikan(): array
+    {
+        return array_values(array_diff(StatusUnit::sebabKeluar(), [StatusUnit::SEBAB_DIPAKAI]));
+    }
+
+    /** Unit hasil query, dikelompokkan per id jenis, urut nomor seri. */
+    private function unitPerJenis($query)
+    {
+        return $query->orderBy('serial')->orderBy('id')->get()->groupBy('sparepart_type_id');
     }
 
     private function validasiJenisDanJumlah(Request $request, array $tambahan = []): array
@@ -213,10 +264,11 @@ class SparepartStokController extends Controller
 
     /**
      * Nomor seri harus sebanyak jumlah, tidak ganda di dalam kiriman, dan belum
-     * dipakai unit mana pun yang tidak batal. Sengaja bukan unique index: unit
+     * dipakai unit sejenis yang tidak batal (principal lain punya penomoran
+     * sendiri). Sengaja bukan unique index: unit
      * batal boleh berbagi nomor dengan unit yang kemudian benar-benar datang.
      */
-    private function periksaSerial(array $masukan, int $jumlah): array
+    private function periksaSerial(SparepartType $jenis, array $masukan, int $jumlah): array
     {
         $serial = array_values(array_filter(array_map(function ($nilai) {
             return trim((string) $nilai);
@@ -231,7 +283,8 @@ class SparepartStokController extends Controller
             $this->tolakSerial('Ada nomor seri yang diisi lebih dari sekali.');
         }
 
-        $sudahAda = SparepartUnit::whereIn('serial', $serial)
+        $sudahAda = SparepartUnit::where('sparepart_type_id', $jenis->id)
+            ->whereIn('serial', $serial)
             ->where('status', '!=', StatusUnit::BATAL)
             ->pluck('serial');
 

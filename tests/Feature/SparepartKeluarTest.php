@@ -195,4 +195,118 @@ class SparepartKeluarTest extends TestCase
         // batas bukan perpindahan status unit
         $this->assertSame(0, SparepartUnitLog::count());
     }
+
+    private function kembali(string $labelUnit, string $keterangan = 'Ketemu di laci meja kerja')
+    {
+        return $this->postJson('sparepart/kembali', [
+            'sparepart_unit_id' => $this->unit[$labelUnit],
+            'keterangan' => $keterangan,
+        ]);
+    }
+
+    /** Tag <option> di dalam satu templat pilihan unit pada layar stok. */
+    private function pilihan(string $templat, string $labelJenis): array
+    {
+        $halaman = $this->get('sparepart/stok')->assertOk()->getContent();
+        $pola = '#<template id="' . $templat . '-' . $this->jenis[$labelJenis] . '">(.*?)</template>#s';
+        $this->assertSame(1, preg_match($pola, $halaman, $cocok), "templat $templat $labelJenis tidak ada");
+        preg_match_all('#<option value="([^"]*)"#', $cocok[1], $nilai);
+
+        return $nilai[1];
+    }
+
+    public function test_nomor_seri_tidak_terpilih_sendiri_saat_catat_keluar()
+    {
+        // pilihan pertama kosong: tanpa ini unit S1 yang terhapus bila admin lupa memilih
+        $this->assertSame(
+            ['', (string) $this->unit['mainboard_s1'], (string) $this->unit['mainboard_s2'], (string) $this->unit['mainboard_s3']],
+            $this->pilihan('pilihan-keluar', 'mainboard_z2c')
+        );
+        // tak berseri: unitnya tak bisa dibedakan, tetap terpilih otomatis
+        $this->assertSame(
+            [(string) $this->unit['kabel_lcd_1'], (string) $this->unit['kabel_lcd_2']],
+            $this->pilihan('pilihan-keluar', 'kabel_lcd')
+        );
+        // isian tersembunyi tidak boleh wajib, yang tampil wajib
+        $this->get('sparepart/stok')->assertSee("prop('required', berseri)", false);
+    }
+
+    public function test_unit_yang_dicatat_keluar_bisa_kembali_ke_lemari()
+    {
+        foreach (StatusUnit::sebabKeluar() as $sebab) {
+            if ($sebab === StatusUnit::SEBAB_DIPAKAI) {
+                continue;
+            }
+
+            SparepartUnitLog::query()->delete();
+            $this->keluar('mainboard_s1', $sebab)->assertOk();
+            $this->assertSame(2, StokQuery::sisaDiLemari($this->jenis['mainboard_z2c']));
+
+            $this->kembali('mainboard_s1')->assertOk();
+
+            $unit = $this->unit('mainboard_s1');
+            $this->assertSame(StatusUnit::DI_LEMARI, $unit->status);
+            $this->assertNull($unit->sebab_keluar);
+            $this->assertNull($unit->keterangan);
+            $this->assertSame('S1', $unit->serial);
+            $this->assertSame(3, StokQuery::sisaDiLemari($this->jenis['mainboard_z2c']));
+
+            $this->assertSame(2, SparepartUnitLog::count());
+            $log = SparepartUnitLog::orderBy('id', 'desc')->first();
+            $this->assertSame(
+                [StatusUnit::KELUAR, StatusUnit::DI_LEMARI, null, 'Ketemu di laci meja kerja', $this->staff->id],
+                [$log->dari_status, $log->ke_status, $log->sebab, $log->keterangan, (int) $log->user_id]
+            );
+        }
+
+        // administrator juga boleh
+        $this->actingAs($this->pengguna('administrator'));
+        $this->keluar('kabel_lcd_1', StatusUnit::SEBAB_HILANG)->assertOk();
+        $this->kembali('kabel_lcd_1')->assertOk();
+    }
+
+    public function test_hanya_unit_yang_keluar_bukan_dipakai_yang_bisa_dikembalikan()
+    {
+        // 'mainboard_dipakai' milik alur batal ambil
+        foreach (['mainboard_dipakai', 'kabel_lcd_1', 'baterai_dipesan_1'] as $labelUnit) {
+            $sebelum = $this->unit($labelUnit)->getAttributes();
+            $this->kembali($labelUnit)->assertStatus(409);
+            $this->assertSame($sebelum, $this->unit($labelUnit)->getAttributes());
+        }
+
+        $this->postJson('sparepart/kembali', ['sparepart_unit_id' => 999999, 'keterangan' => 'x'])
+            ->assertStatus(404);
+        $this->assertSame(0, SparepartUnitLog::count());
+    }
+
+    public function test_mengembalikan_wajib_berketerangan_dan_hanya_untuk_staff_dan_administrator()
+    {
+        $this->keluar('kabel_lcd_1', StatusUnit::SEBAB_HILANG)->assertOk();
+
+        $this->kembali('kabel_lcd_1', '  ')->assertStatus(422)->assertJsonValidationErrors('keterangan');
+        $this->kembali('kabel_lcd_1', str_repeat('a', 501))->assertStatus(422);
+        $this->get('sparepart/stok')->assertSee('tombol-kembalikan');
+
+        foreach (['teknisi', 'viewer'] as $peran) {
+            $this->actingAs($this->pengguna($peran));
+            $this->kembali('kabel_lcd_1')->assertStatus(403);
+            $this->get('sparepart/stok')->assertDontSee('tombol-kembalikan')->assertDontSee('<template', false);
+        }
+
+        $this->app['auth']->logout();
+        $this->kembali('kabel_lcd_1')->assertStatus(401);
+
+        $this->assertSame(StatusUnit::KELUAR, $this->unit('kabel_lcd_1')->status);
+        $this->assertSame(1, SparepartUnitLog::count());
+    }
+
+    public function test_pilihan_kembalikan_hanya_memuat_unit_yang_bisa_dikembalikan()
+    {
+        // unit dipakai tidak memunculkan tombolnya
+        $this->get('sparepart/stok')->assertDontSee('data-templat="pilihan-kembali"', false);
+
+        $this->keluar('mainboard_s2', StatusUnit::SEBAB_RUSAK)->assertOk();
+
+        $this->assertSame(['', (string) $this->unit['mainboard_s2']], $this->pilihan('pilihan-kembali', 'mainboard_z2c'));
+    }
 }
