@@ -28,6 +28,17 @@ class PembacaWorkbook
         'SP Tumtec' => 'H',
     ];
 
+    /**
+     * Part Sendun dan Tumtec yang bernama sama bukan barang yang sama. Semua
+     * jenis dari dua sheet ini diberi akhiran mesin, bukan hanya yang sekarang
+     * kembar, supaya nama kembar di kemudian hari tidak mengubah nama jenis
+     * yang sudah diimpor.
+     */
+    const AKHIRAN_MESIN = [
+        'SP Sendun' => ' (Sendun)',
+        'SP Tumtec' => ' (Tumtec)',
+    ];
+
     const LABEL = 'Label';
     const STOCK = 'Stock';
     const USED = 'Used';
@@ -44,6 +55,7 @@ class PembacaWorkbook
      * nama_jenis diambil dari baris Label terdekat di atasnya (namanya ada di
      * kolom Customer), bukan dari kolom Spareparts yang sering disingkat:
      * "Mainboard" di bawah label SD-600S dan SD-400S adalah dua part berbeda.
+     * Sheet di AKHIRAN_MESIN menambahkan nama mesinnya.
      *
      * serial hanya dari kolom "S/N Part". Kolom "SN Unit" adalah nomor seri
      * unit yang diperbaiki.
@@ -74,7 +86,7 @@ class PembacaWorkbook
 
             if ($status === self::LABEL) {
                 // label tanpa nama memutus kelompok: unit di bawahnya bukan milik label sebelumnya
-                $namaJenis = $pelanggan === '' ? null : $pelanggan;
+                $namaJenis = $pelanggan === '' ? null : $pelanggan . (self::AKHIRAN_MESIN[$sheet] ?? '');
             }
 
             $dikenal = in_array($status, [self::LABEL, self::STOCK, self::USED], true);

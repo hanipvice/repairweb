@@ -91,7 +91,7 @@ class ImporStokSparepart extends Command
         return DB::transaction(function () use ($baris) {
             $hasil = ['jenis' => [], 'jenis_baru' => 0, 'tersambung' => 0, 'tanpa_sambungan' => [], 'dilewati' => []];
 
-            foreach ($this->kelompokkan($baris) as $kelompok) {
+            foreach ($this->kelompokkan($this->tandaiPeriode($baris)) as $kelompok) {
                 $this->imporJenis($kelompok, $hasil);
             }
 
@@ -131,6 +131,36 @@ class ImporStokSparepart extends Command
         }
 
         return [$baris, $dilewati];
+    }
+
+    /**
+     * Menambahkan 'periode' (tahun WO) ke tiap baris: dari nomor WO-nya sendiri,
+     * kalau tidak ada dari WO tertua di sheet itu, lalu dari WO tertua di semua
+     * baris. null bila tidak ada satu pun nomor WO bertahun.
+     */
+    private function tandaiPeriode(array $baris): array
+    {
+        $tahun = array_map(function (array $satu) {
+            // WO.RPR.MAP.26.0071 => 2026
+            return preg_match('/\.(\d{2})\.\d{3,}/', (string) $satu['wo_no'], $cocok) ? 2000 + (int) $cocok[1] : null;
+        }, $baris);
+
+        $perSheet = [];
+
+        foreach ($baris as $i => $satu) {
+            if ($tahun[$i] !== null) {
+                $sheet = $satu['sheet'];
+                $perSheet[$sheet] = min($tahun[$i], $perSheet[$sheet] ?? $tahun[$i]);
+            }
+        }
+
+        $tertua = $perSheet ? min($perSheet) : null;
+
+        foreach ($baris as $i => $satu) {
+            $baris[$i]['periode'] = $tahun[$i] ?? $perSheet[$satu['sheet']] ?? $tertua;
+        }
+
+        return $baris;
     }
 
     /** Nama yang sama di beberapa sheet digabung, tanpa membedakan besar kecil huruf seperti MySQL. */
@@ -280,10 +310,17 @@ class ImporStokSparepart extends Command
 
     private function buatUnit(SparepartType $jenis, array $satu, array &$catatan, array &$hasil): void
     {
+        $checkBookId = $alasan = $ditolak = null;
+
+        if ($satu['status'] === PembacaWorkbook::USED) {
+            list($checkBookId, $alasan, $ditolak) = $this->cariCheckBook($satu['wo_no'], $satu['serial_unit'], $satu['periode']);
+        }
+
         $asal = implode('; ', array_filter([
             $satu['pelanggan'],
             $satu['wo_no'] ? 'WO ' . $satu['wo_no'] : null,
             $satu['serial_unit'] ? 'SN unit ' . $satu['serial_unit'] : null,
+            $ditolak,
         ]));
         $jejak = "Impor spreadsheet, {$satu['sheet']} baris {$satu['baris']}" . ($asal === '' ? '' : ": {$asal}");
 
@@ -294,8 +331,6 @@ class ImporStokSparepart extends Command
         ];
 
         if ($satu['status'] === PembacaWorkbook::USED) {
-            list($checkBookId, $alasan) = $this->cariCheckBook($satu['wo_no'], $satu['serial_unit']);
-
             $isian = [
                 'status' => StatusUnit::KELUAR,
                 'sebab_keluar' => StatusUnit::SEBAB_DIPAKAI,
@@ -326,9 +361,13 @@ class ImporStokSparepart extends Command
      * Nomor WO lebih dulu, lalu nomor seri unit bila Check Book-nya tepat satu.
      * work_orders.checkbook_id berisi CBID (check_books.checkbook_id), bukan id.
      *
-     * @return array [check_books.id atau null, alasan bila null]
+     * Check Book yang ditemukan lewat nomor seri tetapi sudah keluar sebelum
+     * tahun periode ditolak: itu perbaikan lama atas unit yang sama. Nomor WO
+     * menunjuk perbaikannya langsung, jadi tidak disaring.
+     *
+     * @return array [check_books.id atau null, alasan bila null, alasan penolakan periode atau null]
      */
-    private function cariCheckBook($woNo, $serialUnit): array
+    private function cariCheckBook($woNo, $serialUnit, $periode): array
     {
         $alasan = [];
 
@@ -343,7 +382,7 @@ class ImporStokSparepart extends Command
                 ->pluck('check_books.id');
 
             if ($id->count() === 1) {
-                return [$id->first(), null];
+                return [$id->first(), null, null];
             }
 
             $alasan[] = $id->isEmpty() ? "WO {$woNo} tidak ada" : "WO {$woNo} merujuk {$id->count()} Check Book";
@@ -354,10 +393,25 @@ class ImporStokSparepart extends Command
                 ->join('allproduct', 'allproduct.id', '=', 'check_books.allproduct_id')
                 ->whereNull('check_books.deleted_at')
                 ->whereRaw(CheckbookFilter::ekspresiTeks('allproduct.`Serial Number`') . ' = ?', [$serialUnit])
-                ->pluck('check_books.id');
+                ->select('check_books.id', 'check_books.checkbook_id', 'check_books.check_out_date')
+                // kosong atau tak terbaca menjadi NULL: belum diketahui sudah tutup
+                ->selectRaw('YEAR(' . CheckbookFilter::ekspresiTanggal(
+                    CheckbookFilter::ekspresiTeks('check_books.check_out_date')
+                ) . ') AS tahun_keluar')
+                ->get();
 
             if ($id->count() === 1) {
-                return [$id->first(), null];
+                $checkBook = $id->first();
+
+                if ($periode === null || $checkBook->tahun_keluar === null || $checkBook->tahun_keluar >= $periode) {
+                    return [$checkBook->id, null, null];
+                }
+
+                $ditolak = "SN {$serialUnit} cocok dengan CB {$checkBook->checkbook_id} tetapi ditolak: di luar periode"
+                    . ' (CB keluar ' . trim($checkBook->check_out_date) . ", periode WO {$periode})";
+                $alasan[] = $ditolak;
+
+                return [null, implode(', ', $alasan), $ditolak];
             }
 
             $alasan[] = $id->isEmpty()
@@ -365,7 +419,7 @@ class ImporStokSparepart extends Command
                 : "SN {$serialUnit} punya {$id->count()} Check Book";
         }
 
-        return [null, $alasan ? implode(', ', $alasan) : 'tidak ada nomor WO maupun SN unit'];
+        return [null, $alasan ? implode(', ', $alasan) : 'tidak ada nomor WO maupun SN unit', null];
     }
 
     private function dilewati(array $satu, string $alasan): array

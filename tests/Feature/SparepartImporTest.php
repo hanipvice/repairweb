@@ -19,7 +19,7 @@ use Tests\TestCase;
 /**
  * Impor dari workbook buatan di tests/fixtures/stok (nama-namanya fiktif).
  *
- * Isinya: 4 jenis part, 8 unit di lemari, 4 unit keluar/dipakai.
+ * Isinya: 5 jenis part, 8 unit di lemari, 4 unit keluar/dipakai.
  */
 class SparepartImporTest extends TestCase
 {
@@ -79,11 +79,15 @@ class SparepartImporTest extends TestCase
         return $this->app->make(ImporStokSparepart::class)->impor($baris);
     }
 
-    private function checkBook(int $cbid, string $serialUnit = null): int
+    private function checkBook(int $cbid, string $serialUnit = null, string $tanggalKeluar = null): int
     {
         $produk = AllProduct::factory()->create($serialUnit === null ? [] : ['Serial Number' => $serialUnit]);
 
-        return DB::table('check_books')->insertGetId(['checkbook_id' => $cbid, 'allproduct_id' => $produk->id]);
+        return DB::table('check_books')->insertGetId([
+            'checkbook_id' => $cbid,
+            'allproduct_id' => $produk->id,
+            'check_out_date' => $tanggalKeluar,
+        ]);
     }
 
     public function test_pembaca_menyeragamkan_baris_dan_mengabaikan_legenda()
@@ -119,14 +123,14 @@ class SparepartImporTest extends TestCase
         $this->impor();
 
         $this->assertSame(
-            ['Battery', 'Fiber Clamp', 'Mainboard Z2C', 'Monitor Z2C'],
+            ['Battery (Sendun)', 'Battery (Tumtec)', 'Fiber Clamp', 'Mainboard Z2C', 'Monitor Z2C'],
             SparepartType::orderBy('nama')->pluck('nama')->all()
         );
         $this->assertSame(12, SparepartUnit::count());
         $this->assertTrue($this->jenis('Monitor Z2C')->berseri);
         $this->assertFalse($this->jenis('Fiber Clamp')->berseri);
-        $this->assertFalse($this->jenis('Battery')->berseri);
-        $this->assertNull($this->jenis('Battery')->batas_minimum);
+        $this->assertFalse($this->jenis('Battery (Sendun)')->berseri);
+        $this->assertNull($this->jenis('Battery (Sendun)')->batas_minimum);
     }
 
     public function test_baris_stock_menjadi_unit_di_lemari()
@@ -192,6 +196,73 @@ class SparepartImporTest extends TestCase
         $this->assertStringContainsString('2 Check Book', $keluaran);
     }
 
+    public function test_part_bernama_sama_dipisahkan_per_mesin()
+    {
+        $this->impor();
+
+        // Sendun: 1 di lemari + 1 terpakai; Tumtec: 1 di lemari
+        $this->assertCount(2, $this->unitMilik('Battery (Sendun)'));
+        $this->assertCount(1, $this->unitMilik('Battery (Tumtec)'));
+        $this->assertFalse(SparepartType::where('nama', 'Battery')->exists());
+    }
+
+    public function test_check_book_yang_sudah_tutup_sebelum_periode_wo_tidak_disambung()
+    {
+        $this->checkBook(801, 'SN-LAMA', '11-Apr-2021');
+        $wo = ['wo_no' => 'WO.RPR.MAP.26.0071', 'serial_unit' => 'SN-LAMA'];
+
+        $hasil = $this->tulisBaris([$this->baris('Used', $wo)]);
+
+        $unit = SparepartUnit::firstOrFail();
+        $this->assertNull($unit->check_book_id);
+        $this->assertSame(0, $hasil['tersambung']);
+        $this->assertStringContainsString('di luar periode', $hasil['tanpa_sambungan'][0]['alasan']);
+        // toko bisa melihat alasannya di riwayat unit
+        $jejak = SparepartUnitLog::where('sparepart_unit_id', $unit->id)->value('keterangan');
+        $this->assertStringContainsString('CB 801', $jejak);
+        $this->assertStringContainsString('11-Apr-2021', $jejak);
+        $this->assertStringContainsString('di luar periode', $jejak);
+    }
+
+    public function test_check_book_yang_tutup_di_dalam_periode_atau_masih_terbuka_tetap_disambung()
+    {
+        $tutup = $this->checkBook(802, 'SN-TUTUP', '05-Jan-2026');
+        $buka = $this->checkBook(803, 'SN-BUKA');
+
+        $this->tulisBaris([
+            $this->baris('Used', ['wo_no' => 'WO.RPR.MAP.26.0001', 'serial_unit' => 'SN-TUTUP']),
+            $this->baris('Used', ['wo_no' => 'WO.RPR.MAP.26.0002', 'serial_unit' => 'SN-BUKA']),
+        ]);
+
+        $this->assertSame([$tutup, $buka], SparepartUnit::orderBy('id')->pluck('check_book_id')->all());
+    }
+
+    public function test_baris_tanpa_wo_memakai_periode_sheet_lalu_periode_semua_baris()
+    {
+        $this->checkBook(804, 'SN-A', '2025-03-01');
+        $this->checkBook(805, 'SN-B', '01-Mar-2024');
+
+        $this->tulisBaris([
+            // sheet ini berperiode 2026, jadi tutup 2025 sudah terlalu lama
+            $this->baris('Used', ['sheet' => 'Satu', 'wo_no' => 'WO.RPR.MAP.26.0001']),
+            $this->baris('Used', ['sheet' => 'Satu', 'serial_unit' => 'SN-A']),
+            // sheet tanpa satu pun WO: periode tertua dari semua baris (2026)
+            $this->baris('Used', ['sheet' => 'Dua', 'serial_unit' => 'SN-B']),
+        ]);
+
+        $this->assertSame(0, SparepartUnit::whereNotNull('check_book_id')->count());
+    }
+
+    public function test_nomor_wo_yang_cocok_tidak_disaring_periode()
+    {
+        $checkBook = $this->checkBook(806, null, '11-Apr-2021');
+        DB::table('work_orders')->insert(['checkbook_id' => 806, 'wo_no' => 'WO.RPR.MAP.26.0009']);
+
+        $this->tulisBaris([$this->baris('Used', ['wo_no' => 'WO.RPR.MAP.26.0009'])]);
+
+        $this->assertSame($checkBook, SparepartUnit::firstOrFail()->check_book_id);
+    }
+
     public function test_spasi_dan_pemisah_baris_di_ujung_tidak_menggandakan_jenis_part()
     {
         $this->tulisBaris([
@@ -212,7 +283,7 @@ class SparepartImporTest extends TestCase
 
         $this->assertSame($sebelum, $this->potret());
         $this->assertStringContainsString('COBA-DULU', $keluaran);
-        $this->assertStringContainsString('Jenis part baru: 4', $keluaran);
+        $this->assertStringContainsString('Jenis part baru: 5', $keluaran);
         $this->assertStringContainsString('Unit baru di_lemari: 8', $keluaran);
         $this->assertStringContainsString('Unit baru keluar/dipakai: 4', $keluaran);
     }
@@ -238,7 +309,7 @@ class SparepartImporTest extends TestCase
         $mainboard = $this->jenis('Mainboard Z2C');
         $monitor = $this->jenis('Monitor Z2C');
         $klem = $this->jenis('Fiber Clamp');
-        $baterai = $this->jenis('Battery');
+        $baterai = $this->jenis('Battery (Sendun)');
 
         // diambil (tak berseri dan berseri), dicatat hilang dan rusak
         $this->postJson(route('sparepart.ambil.simpan'), [
@@ -258,7 +329,7 @@ class SparepartImporTest extends TestCase
             'sebab' => StatusUnit::SEBAB_RUSAK, 'keterangan' => 'Uji',
         ])->assertOk();
         // pengambilan hasil impor dibatalkan: unit kembali ke lemari
-        $this->deleteJson(route('sparepart.ambil.batal', $this->unitMilik('Battery')
+        $this->deleteJson(route('sparepart.ambil.batal', $this->unitMilik('Battery (Sendun)')
             ->where('status', StatusUnit::KELUAR)->first()->id))->assertOk();
         // barang baru: pesan lalu terima, dan terima tanpa pesanan
         $this->postJson(route('sparepart.pesan'), ['sparepart_type_id' => $baterai->id, 'jumlah' => 3])->assertOk();
@@ -273,15 +344,15 @@ class SparepartImporTest extends TestCase
 
     public function test_barang_yang_diterima_lewat_aplikasi_tidak_mengurangi_impor()
     {
-        $baterai = SparepartType::factory()->create(['nama' => 'Battery', 'berseri' => false]);
+        $baterai = SparepartType::factory()->create(['nama' => 'Battery (Sendun)', 'berseri' => false]);
         $this->actingAs(User::factory()->create(['role' => 'administrator']));
         $this->postJson(route('sparepart.terima'), ['sparepart_type_id' => $baterai->id, 'jumlah' => 5])->assertOk();
         auth()->logout();
 
         $this->impor();
 
-        // 5 dari aplikasi, 3 dari spreadsheet
-        $this->assertCount(8, $this->unitMilik('Battery'));
+        // 5 dari aplikasi, 2 dari spreadsheet
+        $this->assertCount(7, $this->unitMilik('Battery (Sendun)'));
     }
 
     public function test_baris_baru_di_spreadsheet_hanya_menambah_kekurangannya()
