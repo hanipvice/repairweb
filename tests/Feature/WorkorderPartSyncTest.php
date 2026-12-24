@@ -136,7 +136,8 @@ class WorkorderPartSyncTest extends TestCase
         $this->buatWorkOrder($this->checkBook->checkbook_id);
         $this->ambil('Lensa');
 
-        $this->simpan([
+        // seperti di layar: nama sudah tampil di form, admin mengetik harganya
+        $this->simpanDariForm([
             'part_1_price' => 'Rp. 1.250.000',
             'total_parts' => 'Rp. 1.250.000',
             'grand_total' => 'Rp. 2.000.000',
@@ -348,6 +349,110 @@ class WorkorderPartSyncTest extends TestCase
 
         $this->assertStringNotContainsString('dari catatan pengambilan stok', $html);
         $this->assertStringNotContainsString('readonly', $this->input($html, 'part_1_name'));
+    }
+
+    public function test_harga_tanpa_nama_tidak_diwariskan_ke_part_dari_stok()
+    {
+        $this->buatWorkOrder($this->checkBook->checkbook_id, ['part_1_price' => '750000']);
+        $this->ambil('Lensa');
+
+        // sudah benar di form, dan tetap benar setelah disimpan
+        $this->assertStringContainsString('value="Lensa"', $this->input($this->form(), 'part_2_name'));
+        $this->simpanDariForm();
+
+        $this->assertSame([null, 'Lensa', null, null], $this->namaSlot());
+        $this->assertSame('750000', $this->workOrder()->part_1_price);
+        $this->assertSame('0', $this->workOrder()->part_2_price);
+    }
+
+    public function test_form_menandai_part_dari_stok_yang_belum_berharga()
+    {
+        $this->buatWorkOrder($this->checkBook->checkbook_id, ['part_3_name' => 'Manual tanpa harga']);
+        $this->ambil('Lensa');
+        $this->ambil('Elektroda', null, ['diambil_pada' => '2026-12-11 10:00:00']);
+        DB::table('work_orders')->update(['part_2_price' => '5000', 'part_2_name' => 'Elektroda']);
+
+        $html = $this->form();
+
+        $this->assertStringContainsString('Part 1: belum ada harga', $html);
+        $this->assertStringContainsString('tidak akan tercetak di quotation', $this->bawahInput($html, 'part_1_price'));
+        // sudah berharga, atau bukan dari stok: tidak ditandai
+        foreach (['part_2_price', 'part_3_price', 'part_4_price'] as $nama) {
+            $this->assertStringNotContainsString('quotation', $this->bawahInput($html, $nama));
+        }
+        $this->assertStringNotContainsString('Part 2: belum ada harga', $html);
+
+        // hanya peringatan, menyimpan tetap bisa
+        $this->simpanDariForm()->assertRedirect(route('workorder'));
+    }
+
+    public function test_form_menandai_part_yang_pengambilannya_dibatalkan()
+    {
+        $this->buatWorkOrder($this->checkBook->checkbook_id, ['part_3_name' => 'Manual']);
+        $this->ambilLewatAlur('kabel_lcd');
+        $this->simpanDariForm(['part_1_price' => 'Rp. 100']);
+        $this->assertStringNotContainsString('sudah dikembalikan', $this->form());
+
+        $this->batalLewatAlur();
+        $html = $this->form();
+
+        $this->assertStringContainsString('Part 1: sudah dikembalikan', $html);
+        $this->assertStringContainsString('kosongkan bila tidak ditagihkan', $this->bawahInput($html, 'part_1_name'));
+        $this->assertStringNotContainsString('readonly', $this->input($html, 'part_1_name'));
+        $this->assertStringNotContainsString('dikembalikan', $this->bawahInput($html, 'part_3_name'));
+
+        // admin mengosongkannya, tanda hilang
+        $this->simpanDariForm(['part_1_name' => '', 'part_1_price' => '']);
+        $this->assertStringNotContainsString('sudah dikembalikan', $this->form());
+    }
+
+    public function test_part_yang_dibatalkan_lalu_diambil_lagi_tidak_ditandai()
+    {
+        $this->buatWorkOrder($this->checkBook->checkbook_id);
+        $this->ambilLewatAlur('kabel_lcd');
+        $this->simpanDariForm();
+        $this->batalLewatAlur();
+        $this->ambilLewatAlur('kabel_lcd');
+
+        $this->assertStringNotContainsString('sudah dikembalikan', $this->form());
+    }
+
+    public function test_hanya_slot_sebanyak_unit_yang_dibatalkan_yang_ditandai()
+    {
+        $this->buatWorkOrder($this->checkBook->checkbook_id);
+        $this->ambilLewatAlur('kabel_lcd');
+        $this->ambilLewatAlur('kabel_lcd');
+        $this->simpanDariForm();
+        $this->batalLewatAlur();
+
+        $html = $this->form();
+
+        $this->assertStringNotContainsString('dikembalikan', $this->bawahInput($html, 'part_1_name'));
+        $this->assertStringContainsString('dikembalikan', $this->bawahInput($html, 'part_2_name'));
+    }
+
+    private function ambilLewatAlur(string $label)
+    {
+        $this->actingAs($this->admin)->postJson(route('sparepart.ambil.simpan'), [
+            'sparepart_type_id' => $this->jenis[$label],
+            'check_book_id' => $this->checkBook->id,
+        ])->assertOk();
+    }
+
+    /** Batalkan pengambilan terakhir lewat alur yang asli, supaya jejaknya asli. */
+    private function batalLewatAlur()
+    {
+        $unit = SparepartUnit::where('check_book_id', $this->checkBook->id)->orderBy('id', 'desc')->firstOrFail();
+
+        $this->actingAs($this->admin)->deleteJson(route('sparepart.ambil.batal', $unit->id))->assertOk();
+    }
+
+    /** Markup dari satu input sampai label input berikutnya: tempat keterangannya tampil. */
+    private function bawahInput(string $html, string $nama): string
+    {
+        $sisa = substr($html, strpos($html, $this->input($html, $nama)));
+
+        return substr($sisa, 0, strpos($sisa, '<label'));
     }
 
     private function form(): string

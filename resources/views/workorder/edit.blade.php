@@ -143,30 +143,39 @@
                         </div>
                     @endif
 
-                    <x-adminlte-input value="{{ $partStok['nama'][0] }}" name="part_1_name" :readonly="isset($partStok['dariStok'][0])"
-                        label="Part 1 Name" placeholder="Part 1 Name" fgroup-class="col-md-6" />
+                    @if ($perhatian['tanpaHarga'] || $perhatian['dikembalikan'])
+                        <div class="col-md-12">
+                            <div class="alert alert-warning" role="alert">
+                                Periksa part sebelum quotation dicetak:
+                                @foreach (array_keys($perhatian['tanpaHarga']) as $i)
+                                    <div>Part {{ $i + 1 }}: belum ada harga.</div>
+                                @endforeach
+                                @foreach (array_keys($perhatian['dikembalikan']) as $i)
+                                    <div>Part {{ $i + 1 }}: sudah dikembalikan.</div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
 
-                    <x-adminlte-input id="rupiah5" value="{{ 'Rp. ' . number_format((int)$datawo->part_1_price,0,',','.') }}" name="part_1_price"
-                        label="Part 1 Price" placeholder="Part 1 Price" fgroup-class="col-md-6" />
+                    {{-- id input harga dipakai skrip penjumlah di bawah --}}
+                    @foreach ([1 => 'rupiah5', 2 => 'rupiah6', 3 => 'rupiah9', 4 => 'rupiah10'] as $no => $idHarga)
+                        {{-- keterangan di luar komponen: input-group proyek ini tidak punya slot bawah --}}
+                        <div class="col-md-6">
+                            <x-adminlte-input value="{{ $partStok['nama'][$no - 1] }}" name="part_{{ $no }}_name" :readonly="isset($partStok['dariStok'][$no - 1])"
+                                label="Part {{ $no }} Name" placeholder="Part {{ $no }} Name" />
+                            @if (isset($perhatian['dikembalikan'][$no - 1]))
+                                <small class="d-block text-danger mt-n2 mb-3">Part ini sudah dikembalikan; kosongkan bila tidak ditagihkan.</small>
+                            @endif
+                        </div>
 
-                    <x-adminlte-input value="{{ $partStok['nama'][1] }}" name="part_2_name" :readonly="isset($partStok['dariStok'][1])"
-                        label="Part 2 Name" placeholder="Part 2 Name" fgroup-class="col-md-6" />
-
-                    <x-adminlte-input id="rupiah6" value="{{ 'Rp. ' . number_format((int)$datawo->part_2_price,0,',','.') }}" name="part_2_price"
-                        label="Part 2 Price" placeholder="Part 2 Price" fgroup-class="col-md-6" />
-
-
-                    <x-adminlte-input value="{{ $partStok['nama'][2] }}" name="part_3_name" :readonly="isset($partStok['dariStok'][2])"
-                        label="Part 3 Name" placeholder="Part 3 Name" fgroup-class="col-md-6" />
-
-                    <x-adminlte-input id="rupiah9" value="{{ 'Rp. ' . number_format((int)$datawo->part_3_price,0,',','.') }}" name="part_3_price"
-                        label="Part 3 Price" placeholder="Part 3 Price" fgroup-class="col-md-6" />
-
-                    <x-adminlte-input value="{{ $partStok['nama'][3] }}" name="part_4_name" :readonly="isset($partStok['dariStok'][3])"
-                        label="Part 4 Name" placeholder="Part 4 Name" fgroup-class="col-md-6" />
-
-                    <x-adminlte-input id="rupiah10" value="{{ 'Rp. ' . number_format((int)$datawo->part_4_price,0,',','.') }}" name="part_4_price"
-                        label="Part 4 Price" placeholder="Part 4 Price" fgroup-class="col-md-6" />
+                        <div class="col-md-6">
+                            <x-adminlte-input id="{{ $idHarga }}" value="{{ 'Rp. ' . number_format((int)$datawo->{'part_' . $no . '_price'},0,',','.') }}" name="part_{{ $no }}_price"
+                                label="Part {{ $no }} Price" placeholder="Part {{ $no }} Price" />
+                            @if (isset($perhatian['tanpaHarga'][$no - 1]))
+                                <small class="d-block text-danger mt-n2 mb-3">Perlu harga, kalau tidak part ini tidak akan tercetak di quotation.</small>
+                            @endif
+                        </div>
+                    @endforeach
 
 
                     <x-adminlte-input id="rupiah7" value="{{ 'Rp. ' . number_format((int)$datawo->total_parts,0,',','.') }}" name="total_parts"

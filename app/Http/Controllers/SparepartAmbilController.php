@@ -6,6 +6,7 @@ use App\Models\CheckBook;
 use App\Models\SparepartType;
 use App\Models\SparepartUnit;
 use App\Models\SparepartUnitLog;
+use App\Support\Sparepart\PartWorkOrder;
 use App\Support\Sparepart\StatusUnit;
 use App\Support\Sparepart\StokQuery;
 use Illuminate\Http\Request;
@@ -234,10 +235,11 @@ class SparepartAmbilController extends Controller
 
             // Check Book dihapus dari unit, jadi jejaknya disimpan di riwayat
             $jejak = 'Batal ambil';
-            if ($unit->check_book_id) {
-                $jejak .= $checkBook
-                    ? ' dari CB ' . $checkBook->checkbook_id
-                    : ' dari Check Book id ' . $unit->check_book_id;
+            if ($checkBook) {
+                // form Work Order membaca teks ini untuk menandai part yang dikembalikan
+                $jejak = PartWorkOrder::jejakBatal($checkBook->checkbook_id);
+            } elseif ($unit->check_book_id) {
+                $jejak .= ' dari Check Book id ' . $unit->check_book_id;
             } elseif ($unit->keterangan) {
                 $jejak .= ': ' . $unit->keterangan;
             }

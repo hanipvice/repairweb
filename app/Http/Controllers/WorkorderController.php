@@ -183,10 +183,14 @@ class WorkorderController extends Controller
         $listPaymentStatus = PaymentStatus::get();
 
         // tampilkan susunan yang akan disimpan, supaya harga diketik untuk part yang benar
-        $partStok = $this->susunPartDariStok($id, [$wo->part_1_name, $wo->part_2_name, $wo->part_3_name, $wo->part_4_name]);
+        $harga = [$wo->part_1_price, $wo->part_2_price, $wo->part_3_price, $wo->part_4_price];
+        $partStok = $this->susunPartDariStok($id, [$wo->part_1_name, $wo->part_2_name, $wo->part_3_name, $wo->part_4_name], $harga);
+        $checkBookId = (int) CheckBook::where('checkbook_id', $id)->value('id');
+        $perhatian = PartWorkOrder::perhatian($partStok, $harga, PartWorkOrder::namaDibatalkan($checkBookId, $id));
 
         return view('workorder.edit',[
             'partStok'=>$partStok,
+            'perhatian'=>$perhatian,
             'datawo'=> $wo,
             'wostatus'=>$wostatus,
             'listReciever'=>$listReciever,
@@ -234,8 +238,12 @@ class WorkorderController extends Controller
         $wo->grand_total=str_replace('.', '', str_replace('Rp. ', '', $request->grand_total));
         $wo->email_to=$request->email_to;
 
-        // nama part yang diambil teknisi mengisi slot yang masih kosong; harga tetap dari admin
-        $partStok = $this->susunPartDariStok($id, [$wo->part_1_name, $wo->part_2_name, $wo->part_3_name, $wo->part_4_name]);
+        // nama part yang diambil teknisi mengisi slot tanpa nama dan harga; harga tetap dari admin
+        $partStok = $this->susunPartDariStok(
+            $id,
+            [$wo->part_1_name, $wo->part_2_name, $wo->part_3_name, $wo->part_4_name],
+            [$wo->part_1_price, $wo->part_2_price, $wo->part_3_price, $wo->part_4_price]
+        );
         foreach (array_keys($partStok['dariStok']) as $i) {
             $kolom = 'part_' . ($i + 1) . '_name';
             $wo->$kolom = $partStok['nama'][$i];
@@ -260,11 +268,11 @@ class WorkorderController extends Controller
      * $cbid adalah check_books.checkbook_id (sama dengan work_orders.checkbook_id),
      * sedangkan catatan stok menyimpan check_books.id.
      */
-    private function susunPartDariStok($cbid, array $slot): array
+    private function susunPartDariStok($cbid, array $slot, array $harga): array
     {
         $checkBookId = (int) CheckBook::where('checkbook_id', $cbid)->value('id');
 
-        return PartWorkOrder::susun($slot, PartWorkOrder::namaDiambil($checkBookId));
+        return PartWorkOrder::susun($slot, PartWorkOrder::namaDiambil($checkBookId), $harga);
     }
 
     public function export()
