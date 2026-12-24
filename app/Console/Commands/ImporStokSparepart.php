@@ -324,6 +324,9 @@ class ImporStokSparepart extends Command
         ]));
         $jejak = "Impor spreadsheet, {$satu['sheet']} baris {$satu['baris']}" . ($asal === '' ? '' : ": {$asal}");
 
+        // masuk_pada sengaja dibiarkan kosong: kedua lembar kerja tidak punya
+        // tanggal masuk, dan mengarang tanggal lebih buruk daripada tidak tahu.
+        // Unit dari terima() terisi karena tanggalnya memang diketahui saat itu.
         $isian = [
             'sparepart_type_id' => $jenis->id,
             'serial' => $satu['serial'],
