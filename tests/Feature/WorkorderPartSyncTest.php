@@ -6,6 +6,7 @@ use App\Models\CheckBook;
 use App\Models\SparepartType;
 use App\Models\SparepartUnit;
 use App\Models\User;
+use App\Support\Sparepart\PartWorkOrder;
 use App\Support\Sparepart\StatusUnit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -429,6 +430,15 @@ class WorkorderPartSyncTest extends TestCase
 
         $this->assertStringNotContainsString('dikembalikan', $this->bawahInput($html, 'part_1_name'));
         $this->assertStringContainsString('dikembalikan', $this->bawahInput($html, 'part_2_name'));
+    }
+
+    public function test_teks_jejak_batal_tidak_boleh_diubah()
+    {
+        // Teks ini format data yang tersimpan, bukan teks tampilan: setiap baris
+        // sparepart_unit_logs lama dicocokkan persis dengannya. Mengubah kalimatnya
+        // berarti memigrasikan data itu juga, kalau tidak tanda "sudah dikembalikan"
+        // hilang diam-diam dan part yang batal bisa tertagih ke pelanggan.
+        $this->assertSame('Batal ambil dari CB 1007', PartWorkOrder::jejakBatal(1007));
     }
 
     private function ambilLewatAlur(string $label)
