@@ -79,9 +79,10 @@
                                     @endif
                                 </td>
                                 @if ($bolehUbah)
-                                    <td>
+                                    <td class="align-middle">
+                                        <div class="d-flex flex-wrap align-items-start mb-n1">
                                         @if ($bolehAturBatas)
-                                            <button type="button" class="btn btn-outline-primary btn-sm text-nowrap tombol-jenis"
+                                            <button type="button" class="btn btn-outline-primary btn-sm text-nowrap mr-1 mb-1 tombol-jenis"
                                                     data-url="{{ route('sparepart.jenis.ubah', $jenis->id) }}" data-metode="PUT"
                                                     data-judul="Edit part type: {{ $jenis->nama }}"
                                                     data-nama="{{ $jenis->nama }}" data-merek="{{ $jenis->brand_id }}"
@@ -89,15 +90,16 @@
                                                     data-batas="{{ $jenis->batas_minimum }}">Edit</button>
                                         @endif
                                         @if ($jenis->sisa > 0)
-                                            <button type="button" class="btn btn-outline-danger btn-sm text-nowrap tombol-keluar"
+                                            <button type="button" class="btn btn-outline-danger btn-sm text-nowrap mr-1 mb-1 tombol-keluar"
                                                     data-jenis="{{ $jenis->id }}" data-nama="{{ $jenis->nama }}"
                                                     data-berseri="{{ $jenis->berseri ? 1 : 0 }}">Write off</button>
                                         @endif
                                         @if (isset($unitDicatatKeluar[$jenis->id]))
-                                            <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap tombol-kembalikan"
+                                            <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap mr-1 mb-1 tombol-kembalikan"
                                                     data-jenis="{{ $jenis->id }}" data-nama="{{ $jenis->nama }}"
                                                     data-templat="pilihan-kembali">Return</button>
                                         @endif
+                                        </div>
                                     </td>
                                 @endif
                             </tr>
