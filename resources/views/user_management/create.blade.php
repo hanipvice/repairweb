@@ -41,12 +41,14 @@
                         <option value="">-- Pilih Role --</option>
                         <option value="administrator" {{ old('role') == 'administrator' ? 'selected' : '' }}>Administrator</option>
                         <option value="staff" {{ old('role') == 'staff' ? 'selected' : '' }}>Staff</option>
+                        <option value="teknisi" {{ old('role') == 'teknisi' ? 'selected' : '' }}>Teknisi</option>
                         <option value="viewer" {{ old('role') == 'viewer' ? 'selected' : '' }}>Viewer</option>
                     </select>
                     @error('role')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     <small class="text-muted">
                         <strong>Administrator</strong>: Akses penuh ke semua fitur termasuk User Management &amp; Access Log. &nbsp;|&nbsp;
                         <strong>Staff</strong>: Akses penuh operasional &amp; data, tanpa User Management &amp; Access Log. &nbsp;|&nbsp;
+                        <strong>Teknisi</strong>: Melihat data, dan hanya boleh mencatat pengambilan sparepart. &nbsp;|&nbsp;
                         <strong>Viewer</strong>: Hanya dapat melihat data.
                     </small>
                 </div>

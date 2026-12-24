@@ -42,6 +42,8 @@ class UserManagementController extends Controller
                 $roleBadge = '<span class="badge badge-danger">Administrator</span>';
             } elseif ($user->role === 'staff') {
                 $roleBadge = '<span class="badge badge-success">Staff</span>';
+            } elseif ($user->role === 'teknisi') {
+                $roleBadge = '<span class="badge badge-warning">Teknisi</span>';
             } else {
                 $roleBadge = '<span class="badge badge-info">Viewer</span>';
             }
@@ -81,7 +83,7 @@ class UserManagementController extends Controller
             'name'                  => 'required|string|max:255',
             'email'                 => 'required|email|unique:users,email',
             'password'              => 'required|min:6|confirmed',
-            'role'                  => 'required|in:administrator,staff,viewer',
+            'role'                  => 'required|in:administrator,staff,teknisi,viewer',
         ]);
 
         User::create([
@@ -108,7 +110,7 @@ class UserManagementController extends Controller
             'name'     => 'required|string|max:255',
             'email'    => 'required|email|unique:users,email,' . $id,
             'password' => 'nullable|min:6|confirmed',
-            'role'     => 'required|in:administrator,staff,viewer',
+            'role'     => 'required|in:administrator,staff,teknisi,viewer',
         ]);
 
         $data = [

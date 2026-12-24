@@ -50,6 +50,8 @@ use App\Http\Controllers\HelpdeskController;
 use App\Http\Controllers\HelpdeskGcaptchaController;
 use App\Http\Controllers\UserAccessLogController;
 use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\SparepartAmbilController;
+use App\Http\Controllers\SparepartStokController;
 
 /*
 |--------------------------------------------------------------------------
@@ -89,6 +91,30 @@ Route::get('/cariproduct', [CheckbookController::class,'loadData'])->name('carip
 
 Route::post('/getproductinformation',[CheckbookController::class,'getproductinformation'])->name('getproductinformation')->middleware('auth');
 Route::post('getproductinformationdetail',[CheckbookController::class,'getproductinformationdetail'])->name('getproductinformationdetail')->middleware('auth');
+
+// stok sparepart boleh dilihat semua peran
+Route::get('sparepart/stok', [SparepartStokController::class,'stok'])->name('sparepart.stok')->middleware('auth');
+Route::get('sparepart/perlu-dipesan', [SparepartStokController::class,'perluDipesan'])->name('sparepart.perlu-dipesan')->middleware('auth');
+
+// Pesan, batal pesan, terima barang, catat keluar, dan kembalikan: staff dan
+// administrator, ditahan DenyViewerWrites. Batas minimum dan kelola jenis part khusus administrator, dan karena middleware itu
+// meloloskan staff, 'role:' di route inilah yang menahannya.
+Route::post('sparepart/pesan', [SparepartStokController::class,'pesan'])->name('sparepart.pesan')->middleware('auth');
+Route::delete('sparepart/pesan', [SparepartStokController::class,'batalPesan'])->name('sparepart.pesan.batal')->middleware('auth');
+Route::post('sparepart/terima', [SparepartStokController::class,'terima'])->name('sparepart.terima')->middleware('auth');
+Route::post('sparepart/keluar', [SparepartStokController::class,'keluar'])->name('sparepart.keluar')->middleware('auth');
+Route::post('sparepart/kembali', [SparepartStokController::class,'kembali'])->name('sparepart.kembali')->middleware('auth');
+Route::put('sparepart/jenis/{id}/batas', [SparepartStokController::class,'batas'])->name('sparepart.batas')->middleware(['auth', 'role:administrator'])->whereNumber('id');
+Route::post('sparepart/jenis', [SparepartStokController::class,'simpanJenis'])->name('sparepart.jenis.simpan')->middleware(['auth', 'role:administrator']);
+Route::put('sparepart/jenis/{id}', [SparepartStokController::class,'ubahJenis'])->name('sparepart.jenis.ubah')->middleware(['auth', 'role:administrator'])->whereNumber('id');
+
+// Ambil part (teknisi). 'auth' wajib di setiap route di bawah sparepart/ambil:
+// DenyViewerWrites meloloskan tamu, dan teknisi boleh menulis apa pun di bawahnya.
+Route::middleware(['auth', 'role:administrator,staff,teknisi'])->group(function () {
+    Route::get('sparepart/ambil', [SparepartAmbilController::class,'index'])->name('sparepart.ambil');
+    Route::post('sparepart/ambil', [SparepartAmbilController::class,'simpan'])->name('sparepart.ambil.simpan');
+    Route::delete('sparepart/ambil/{unitId}', [SparepartAmbilController::class,'batal'])->name('sparepart.ambil.batal')->whereNumber('unitId');
+});
 
 Route::get('/workorder', [WorkorderController::class,'index'])->name('workorder')->middleware('auth');
 Route::get('/workorder/create', [WorkorderController::class,'create'])->name('workorder.create')->middleware('auth');
