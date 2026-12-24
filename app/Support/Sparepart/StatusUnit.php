@@ -39,6 +39,19 @@ class StatusUnit
         return [self::SEBAB_DIPAKAI, self::SEBAB_HILANG, self::SEBAB_RUSAK, self::SEBAB_DIKEMBALIKAN];
     }
 
+    /** Label layar untuk sebab keluar; nilai yang disimpan tetap yang di atas. */
+    public static function labelSebab(string $sebab): string
+    {
+        $label = [
+            self::SEBAB_DIPAKAI => 'Used',
+            self::SEBAB_HILANG => 'Lost',
+            self::SEBAB_RUSAK => 'Damaged',
+            self::SEBAB_DIKEMBALIKAN => 'Returned to principal',
+        ];
+
+        return $label[$sebab] ?? $sebab;
+    }
+
     public static function bolehPindah(string $dari, string $ke): bool
     {
         return in_array($ke, self::PERPINDAHAN[$dari] ?? [], true);

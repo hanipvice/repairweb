@@ -13,7 +13,7 @@
 
     @if (session('perhatian'))
         <div class="alert alert-warning" role="alert">
-            Periksa part sebelum quotation dicetak:
+            Check the parts before printing the quotation:
             @foreach (session('perhatian') as $kalimat)
                 <div>{{ $kalimat }}</div>
             @endforeach

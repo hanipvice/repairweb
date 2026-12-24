@@ -36,25 +36,34 @@
                             <p>Repair Status Report</p>
                         </a>
                     </li>
-                    @if (Auth::user()->canWriteStock())
-                        <li class="nav-item">
-                            <a class="nav-link {{ request()->is('sparepart/ambil') ? 'active' : '' }}" href="/sparepart/ambil">
-                                <i class="fas fa-hand-holding "></i>
-                                <p>Ambil Part</p>
-                            </a>
-                        </li>
-                    @endif
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->is('sparepart/stok') ? 'active' : '' }}" href="/sparepart/stok">
+                    <li class="nav-item has-treeview {{ request()->is('sparepart/*') ? 'menu-open' : '' }}">
+                        <a class="nav-link {{ request()->is('sparepart/*') ? 'active' : '' }}" href="#">
                             <i class="fas fa-boxes "></i>
-                            <p>Stok Sparepart</p>
+                            <p>Stock<i class="fas fa-angle-left right"></i></p>
                         </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->is('sparepart/perlu-dipesan') ? 'active' : '' }}" href="/sparepart/perlu-dipesan">
-                            <i class="fas fa-shopping-cart "></i>
-                            <p>Perlu Dipesan</p>
-                        </a>
+
+                        <ul class="nav nav-treeview" style="{{ request()->is('sparepart/*') ? 'display: block;' : 'display: none;' }}">
+                            @if (Auth::user()->canWriteStock())
+                                <li class="nav-item">
+                                    <a class="nav-link {{ request()->is('sparepart/ambil') ? 'active' : '' }}" href="/sparepart/ambil">
+                                        <i class="far fa-fw fa-circle "></i>
+                                        <p>Take Part</p>
+                                    </a>
+                                </li>
+                            @endif
+                            <li class="nav-item">
+                                <a class="nav-link {{ request()->is('sparepart/stok') ? 'active' : '' }}" href="/sparepart/stok">
+                                    <i class="far fa-fw fa-circle "></i>
+                                    <p>Stock List</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link {{ request()->is('sparepart/perlu-dipesan') ? 'active' : '' }}" href="/sparepart/perlu-dipesan">
+                                    <i class="far fa-fw fa-circle "></i>
+                                    <p>Reorder List</p>
+                                </a>
+                            </li>
+                        </ul>
                     </li>
                     <li class="nav-item has-treeview {{ request()->is('loandata*') || request()->is('loanbook*') || request()->is('loanstatusreport*') ? 'menu-open' : '' }}">
                         <a class="nav-link {{ request()->is('loandata*') || request()->is('loanbook*') || request()->is('loanstatusreport*') ? 'active' : '' }}" href="#">

@@ -279,7 +279,7 @@ class WorkorderPartSyncTest extends TestCase
         $this->ambil('Lensa');
 
         // sudah terlihat di form sebelum disimpan
-        $this->assertStringContainsString('Tidak masuk: Lensa', $this->form());
+        $this->assertStringContainsString('Left out: Lensa', $this->form());
 
         $this->simpanDariForm()->assertSessionHas('peringatan');
         $this->assertSame(['Manual A', 'Manual B', 'Manual C', 'Manual D'], $this->namaSlot());
@@ -332,7 +332,7 @@ class WorkorderPartSyncTest extends TestCase
 
         $html = $this->form();
 
-        $this->assertStringContainsString('dari catatan pengambilan stok', $html);
+        $this->assertStringContainsString("from the technicians' stock records", $html);
         // yang tampil adalah nama yang akan disimpan, supaya harga diketik untuk part yang benar
         $this->assertStringContainsString('value="Lensa"', $this->input($html, 'part_2_name'));
         $this->assertStringContainsString('readonly', $this->input($html, 'part_2_name'));
@@ -348,7 +348,7 @@ class WorkorderPartSyncTest extends TestCase
 
         $html = $this->form();
 
-        $this->assertStringNotContainsString('dari catatan pengambilan stok', $html);
+        $this->assertStringNotContainsString("from the technicians' stock records", $html);
         $this->assertStringNotContainsString('readonly', $this->input($html, 'part_1_name'));
     }
 
@@ -375,13 +375,13 @@ class WorkorderPartSyncTest extends TestCase
 
         $html = $this->form();
 
-        $this->assertStringContainsString('Part 1: belum ada harga', $html);
-        $this->assertStringContainsString('tidak akan tercetak di quotation', $this->bawahInput($html, 'part_1_price'));
+        $this->assertStringContainsString('Part 1: no price yet', $html);
+        $this->assertStringContainsString('will not print on the quotation', $this->bawahInput($html, 'part_1_price'));
         // sudah berharga, atau bukan dari stok: tidak ditandai
         foreach (['part_2_price', 'part_3_price', 'part_4_price'] as $nama) {
             $this->assertStringNotContainsString('quotation', $this->bawahInput($html, $nama));
         }
-        $this->assertStringNotContainsString('Part 2: belum ada harga', $html);
+        $this->assertStringNotContainsString('Part 2: no price yet', $html);
 
         // hanya peringatan, menyimpan tetap bisa
         $this->simpanDariForm()->assertRedirect(route('workorder'));
@@ -398,11 +398,11 @@ class WorkorderPartSyncTest extends TestCase
 
         $html = $this->form();
 
-        $this->assertStringContainsString('Part 2: ada harga tapi nama kosong', $html);
-        $this->assertStringContainsString('tercetak di quotation dengan keterangan kosong', $html);
+        $this->assertStringContainsString('Part 2: has a price but no name', $html);
+        $this->assertStringContainsString('will print on the quotation with a blank description', $html);
         // nama terisi, harga nol, dan slot kosong sama sekali tidak ditandai
         foreach ([1, 3, 4] as $no) {
-            $this->assertStringNotContainsString('Part ' . $no . ': ada harga tapi nama kosong', $html);
+            $this->assertStringNotContainsString('Part ' . $no . ': has a price but no name', $html);
         }
 
         // hanya peringatan, menyimpan tetap bisa
@@ -419,8 +419,8 @@ class WorkorderPartSyncTest extends TestCase
 
         $respons->assertSessionHas('perhatian');
         $this->actingAs($this->admin)->get(route('workorder'))
-            ->assertSee('Part 1: belum ada harga')
-            ->assertSee('Part 2: ada harga tapi nama kosong');
+            ->assertSee('Part 1: no price yet')
+            ->assertSee('Part 2: has a price but no name');
     }
 
     public function test_work_order_tanpa_penanda_tidak_memberi_pesan_perhatian()
@@ -437,19 +437,19 @@ class WorkorderPartSyncTest extends TestCase
         $this->buatWorkOrder($this->checkBook->checkbook_id, ['part_3_name' => 'Manual']);
         $this->ambilLewatAlur('kabel_lcd');
         $this->simpanDariForm(['part_1_price' => 'Rp. 100']);
-        $this->assertStringNotContainsString('sudah dikembalikan', $this->form());
+        $this->assertStringNotContainsString('already returned', $this->form());
 
         $this->batalLewatAlur();
         $html = $this->form();
 
-        $this->assertStringContainsString('Part 1: sudah dikembalikan', $html);
-        $this->assertStringContainsString('kosongkan bila tidak ditagihkan', $this->bawahInput($html, 'part_1_name'));
+        $this->assertStringContainsString('Part 1: already returned', $html);
+        $this->assertStringContainsString('clear it if it is not being billed', $this->bawahInput($html, 'part_1_name'));
         $this->assertStringNotContainsString('readonly', $this->input($html, 'part_1_name'));
-        $this->assertStringNotContainsString('dikembalikan', $this->bawahInput($html, 'part_3_name'));
+        $this->assertStringNotContainsString('returned', $this->bawahInput($html, 'part_3_name'));
 
         // admin mengosongkannya, tanda hilang
         $this->simpanDariForm(['part_1_name' => '', 'part_1_price' => '']);
-        $this->assertStringNotContainsString('sudah dikembalikan', $this->form());
+        $this->assertStringNotContainsString('already returned', $this->form());
     }
 
     public function test_part_yang_dibatalkan_lalu_diambil_lagi_tidak_ditandai()
@@ -460,7 +460,7 @@ class WorkorderPartSyncTest extends TestCase
         $this->batalLewatAlur();
         $this->ambilLewatAlur('kabel_lcd');
 
-        $this->assertStringNotContainsString('sudah dikembalikan', $this->form());
+        $this->assertStringNotContainsString('already returned', $this->form());
     }
 
     public function test_hanya_slot_sebanyak_unit_yang_dibatalkan_yang_ditandai()
@@ -473,15 +473,15 @@ class WorkorderPartSyncTest extends TestCase
 
         $html = $this->form();
 
-        $this->assertStringNotContainsString('dikembalikan', $this->bawahInput($html, 'part_1_name'));
-        $this->assertStringContainsString('dikembalikan', $this->bawahInput($html, 'part_2_name'));
+        $this->assertStringNotContainsString('returned', $this->bawahInput($html, 'part_1_name'));
+        $this->assertStringContainsString('returned', $this->bawahInput($html, 'part_2_name'));
     }
 
     public function test_teks_jejak_batal_tidak_boleh_diubah()
     {
         // Teks ini format data yang tersimpan, bukan teks tampilan: setiap baris
         // sparepart_unit_logs lama dicocokkan persis dengannya. Mengubah kalimatnya
-        // berarti memigrasikan data itu juga, kalau tidak tanda "sudah dikembalikan"
+        // berarti memigrasikan data itu juga, kalau tidak tanda "already returned"
         // hilang diam-diam dan part yang batal bisa tertagih ke pelanggan.
         $this->assertSame('Batal ambil dari CB 1007', PartWorkOrder::jejakBatal(1007));
     }

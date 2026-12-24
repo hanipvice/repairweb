@@ -276,7 +276,7 @@ class SparepartPesanTerimaTest extends TestCase
     {
         // jenis yang sudah dipesan tetap tampil supaya bisa diterima atau dibatalkan
         $this->get('sparepart/perlu-dipesan')->assertOk()
-            ->assertSee('Sedang Dipesan')
+            ->assertSee('On Order')
             ->assertSee('Baterai FST')
             ->assertSee('tombol-terima')
             ->assertSee('tombol-batal-pesan');

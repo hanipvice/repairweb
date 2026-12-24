@@ -259,7 +259,7 @@ class WorkorderController extends Controller
         $checkbook->update($checkbookupdate);
 
         if ($partStok['sisa']) {
-            $request->session()->flash('peringatan', 'CBID ' . $id . ': ada part yang diambil tetapi tidak muat di 4 baris part Work Order. Tidak masuk: ' . implode(', ', $partStok['sisa']) . '.');
+            $request->session()->flash('peringatan', 'CBID ' . $id . ': some parts that were taken do not fit in the 4 Work Order part rows. Left out: ' . implode(', ', $partStok['sisa']) . '.');
         }
 
         // part bisa masuk slot di tengah siklus sunting; tanpa pesan ini penandanya

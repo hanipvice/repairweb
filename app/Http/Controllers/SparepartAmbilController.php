@@ -165,7 +165,12 @@ class SparepartAmbilController extends Controller
             'check_book_id' => ['nullable', 'integer', 'exists:check_books,id'],
             'keterangan' => ['nullable', 'required_without:check_book_id', 'string', 'max:500'],
         ], [
-            'keterangan.required_without' => 'Isi keterangan bila bukan untuk unit pelanggan.',
+            'keterangan.required_without' => 'Add notes when this is not for a customer unit.',
+        ], [
+            'sparepart_type_id' => 'part type',
+            'sparepart_unit_id' => 'part unit',
+            'check_book_id' => 'check book',
+            'keterangan' => 'notes',
         ]);
 
         $jenis = SparepartType::findOrFail($data['sparepart_type_id']);
@@ -173,7 +178,7 @@ class SparepartAmbilController extends Controller
 
         if ($jenis->berseri && ! SparepartUnit::where('id', $unitId)->where('sparepart_type_id', $jenis->id)->exists()) {
             throw ValidationException::withMessages([
-                'sparepart_unit_id' => 'Pilih nomor seri ' . $jenis->nama . ' yang diambil.',
+                'sparepart_unit_id' => 'Choose the serial number of the ' . $jenis->nama . ' being taken.',
             ]);
         }
 
@@ -188,11 +193,11 @@ class SparepartAmbilController extends Controller
             }
 
             if (! $unit) {
-                abort(409, $jenis->nama . ' sudah habis di lemari.');
+                abort(409, $jenis->nama . ' is out of stock.');
             }
 
             if ($unit->status !== StatusUnit::DI_LEMARI) {
-                abort(409, $jenis->nama . ' nomor seri ' . ($unit->serial ?: '#' . $unit->id) . ' sudah tidak ada di lemari.');
+                abort(409, $jenis->nama . ' serial number ' . ($unit->serial ?: '#' . $unit->id) . ' is no longer in stock.');
             }
 
             $keterangan = $data['keterangan'] ?? null;
@@ -206,7 +211,7 @@ class SparepartAmbilController extends Controller
             ]);
         }, 3); // diulang bila deadlock
 
-        $pesan = $jenis->nama . ' tercatat diambil.';
+        $pesan = $jenis->nama . ' recorded as taken.';
         $request->session()->flash('berhasil', $pesan);
 
         return response()->json(['message' => $pesan]);
@@ -218,19 +223,19 @@ class SparepartAmbilController extends Controller
             $unit = SparepartUnit::where('id', $unitId)->lockForUpdate()->first();
 
             if (! $unit) {
-                abort(404, 'Unit part tidak ditemukan.');
+                abort(404, 'Part unit not found.');
             }
 
             // hilang, rusak, dan dikembalikan bukan pengambilan
             if ($unit->sebab_keluar !== StatusUnit::SEBAB_DIPAKAI
                 || ! StatusUnit::bolehPindah($unit->status, StatusUnit::DI_LEMARI)) {
-                abort(409, 'Unit ini tidak sedang tercatat diambil untuk dipakai.');
+                abort(409, 'This unit is not currently recorded as taken for use.');
             }
 
             $checkBook = $unit->check_book_id ? CheckBook::find($unit->check_book_id) : null;
 
             if (! $this->bolehMembatalkan($unit, $checkBook)) {
-                abort(403, 'Hanya pengambilan Anda sendiri, selama unitnya masih diperbaiki, yang bisa dibatalkan. Hubungi staff.');
+                abort(403, 'You can only cancel your own takes, and only while the unit is still being repaired. Contact staff.');
             }
 
             // Check Book dihapus dari unit, jadi jejaknya disimpan di riwayat
@@ -253,7 +258,7 @@ class SparepartAmbilController extends Controller
             ]);
         }, 3);
 
-        $pesan = 'Pengambilan dibatalkan, part kembali ke lemari.';
+        $pesan = 'Take cancelled, the part is back in stock.';
         $request->session()->flash('berhasil', $pesan);
 
         return response()->json(['message' => $pesan]);

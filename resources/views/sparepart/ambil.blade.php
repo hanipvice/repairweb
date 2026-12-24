@@ -1,9 +1,9 @@
 @extends('adminlte::page')
 
-@section('title', 'Ambil Part')
+@section('title', 'Take Part')
 
 @section('content_header')
-    <h1 class="h4 mb-0">Ambil Part</h1>
+    <h1 class="h4 mb-0">Take Part</h1>
 @stop
 
 @section('content')
@@ -20,20 +20,20 @@
             <div id="panel-unit">
                 <form method="GET" action="{{ route('sparepart.ambil') }}" class="input-group mb-2">
                     <input type="search" name="cari" id="cari-unit" value="{{ $cari }}" class="form-control"
-                           placeholder="CBID atau nomor seri" aria-label="Cari CBID atau nomor seri">
+                           placeholder="CBID or serial number" aria-label="Search CBID or serial number">
                     <div class="input-group-append">
-                        <button type="submit" class="btn btn-primary">Cari semua</button>
+                        <button type="submit" class="btn btn-primary">Search all</button>
                     </div>
                 </form>
 
                 <button type="button" class="btn btn-outline-secondary btn-block mb-2" id="tombol-lain">
-                    Bukan untuk unit pelanggan
+                    Not for a customer unit
                 </button>
                 <div class="card card-body d-none" id="isian-lain">
-                    <label for="keterangan">Dipakai untuk apa?</label>
+                    <label for="keterangan">What is it used for?</label>
                     <input type="text" id="keterangan" class="form-control mb-2" maxlength="500"
-                           placeholder="mis. unit pinjaman, stok meja kerja">
-                    <button type="button" class="btn btn-primary btn-block" id="tombol-lanjut">Pilih part</button>
+                           placeholder="e.g. loan unit, workbench stock">
+                    <button type="button" class="btn btn-primary btn-block" id="tombol-lanjut">Choose part</button>
                 </div>
 
                 <div class="list-group mb-3">
@@ -47,12 +47,12 @@
                             <small class="text-muted">{{ $baris->pelanggan }}</small>
                         </button>
                     @empty
-                        <div class="list-group-item text-muted">Tidak ada unit yang cocok.</div>
+                        <div class="list-group-item text-muted">No matching units.</div>
                     @endforelse
                 </div>
 
                 @if ($riwayat->isNotEmpty())
-                    <h2 class="h6">Pengambilan terakhir</h2>
+                    <h2 class="h6">Recently taken</h2>
                     <ul class="list-group mb-3">
                         @foreach ($riwayat as $unit)
                             <li class="list-group-item d-flex justify-content-between align-items-center">
@@ -62,7 +62,7 @@
                                         @if ($unit->cbid)
                                             CB {{ $unit->cbid }}
                                         @elseif ($unit->check_book_id)
-                                            Check Book tidak ditemukan
+                                            Check Book not found
                                         @else
                                             {{ $unit->keterangan }}
                                         @endif
@@ -73,7 +73,7 @@
                                 </div>
                                 @if ($unit->boleh_batal)
                                     <button type="button" class="btn btn-outline-danger btn-sm batal-ambil"
-                                            data-url="{{ route('sparepart.ambil.batal', $unit->id) }}">Batal</button>
+                                            data-url="{{ route('sparepart.ambil.batal', $unit->id) }}">Cancel</button>
                                 @endif
                             </li>
                         @endforeach
@@ -84,11 +84,11 @@
             {{-- Langkah 2: part apa --}}
             <div id="panel-part" class="d-none">
                 <button type="button" class="btn btn-link px-0" id="tombol-kembali">
-                    <i class="fas fa-arrow-left mr-1" aria-hidden="true"></i> Ganti unit
+                    <i class="fas fa-arrow-left mr-1" aria-hidden="true"></i> Change unit
                 </button>
                 <p class="font-weight-bold mb-2" id="judul-unit"></p>
-                <input type="search" id="cari-part" class="form-control mb-2" placeholder="Cari part"
-                       aria-label="Cari part">
+                <input type="search" id="cari-part" class="form-control mb-2" placeholder="Search part"
+                       aria-label="Search part">
 
                 <ul class="list-group mb-3" id="daftar-part">
                     @foreach ($daftarJenis as $jenis)
@@ -97,22 +97,22 @@
                             <div class="d-flex justify-content-between align-items-center">
                                 <div class="mr-2">
                                     <span class="nama-part">{{ $jenis->nama }}</span>
-                                    <span class="badge badge-success d-none tanda-cocok">cocok</span><br>
-                                    <small class="text-muted">Sisa {{ $jenis->sisa }}</small>
+                                    <span class="badge badge-success d-none tanda-cocok">match</span><br>
+                                    <small class="text-muted">In stock: {{ $jenis->sisa }}</small>
                                 </div>
                                 @if ($jenis->sisa === 0)
-                                    <span class="badge badge-secondary">Habis</span>
+                                    <span class="badge badge-secondary">Out of stock</span>
                                 @elseif ($jenis->berseri)
-                                    <button type="button" class="btn btn-outline-primary pilih-seri">Pilih S/N</button>
+                                    <button type="button" class="btn btn-outline-primary pilih-seri">Choose S/N</button>
                                 @else
-                                    <button type="button" class="btn btn-primary ambil">Ambil</button>
+                                    <button type="button" class="btn btn-primary ambil">Take</button>
                                 @endif
                             </div>
                             @if ($jenis->berseri && $jenis->sisa > 0)
                                 <div class="daftar-seri d-none mt-2">
                                     @foreach ($unitBerseri->get($jenis->id, []) as $unit)
                                         <button type="button" class="btn btn-primary btn-block ambil"
-                                                data-unit="{{ $unit->id }}">Ambil {{ $unit->serial ?: '#' . $unit->id }}</button>
+                                                data-unit="{{ $unit->id }}">Take {{ $unit->serial ?: '#' . $unit->id }}</button>
                                     @endforeach
                                 </div>
                             @endif
@@ -175,7 +175,7 @@
                     var isi = xhr.responseJSON || {};
                     var pesan = isi.errors
                         ? $.map(isi.errors, function (daftar) { return daftar[0]; }).join(' ')
-                        : (isi.message || 'Gagal menyimpan. Periksa sambungan lalu coba lagi.');
+                        : (isi.message || 'Could not save. Check your connection and try again.');
 
                     $('#pesan-gagal').text(pesan).removeClass('d-none');
                     $tombol.prop('disabled', false);
@@ -210,7 +210,7 @@
                 }
                 $('#keterangan').removeClass('is-invalid');
                 checkBookId = '';
-                bukaPart('Bukan untuk unit pelanggan: ' + keterangan, []);
+                bukaPart('Not for a customer unit: ' + keterangan, []);
             });
 
             $('#tombol-kembali').on('click', function () {
@@ -225,7 +225,7 @@
                 });
             });
 
-            // saring daftar yang sudah ada sambil mengetik; "Cari semua" menjangkau status lain
+            // saring daftar yang sudah ada sambil mengetik; "Search all" menjangkau status lain
             $('#cari-unit').on('input', function () {
                 var teks = $(this).val().toLowerCase();
                 $('.pilih-unit').each(function () {
@@ -256,7 +256,7 @@
             });
 
             $('.batal-ambil').on('click', function () {
-                if (!window.confirm('Batalkan pengambilan ini?')) {
+                if (!window.confirm('Cancel this take?')) {
                     return;
                 }
                 kirim($(this).data('url'), 'DELETE', {}, function () { muatUlang(); });
