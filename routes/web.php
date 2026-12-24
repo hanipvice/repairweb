@@ -50,6 +50,7 @@ use App\Http\Controllers\HelpdeskController;
 use App\Http\Controllers\HelpdeskGcaptchaController;
 use App\Http\Controllers\UserAccessLogController;
 use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\SparepartAmbilController;
 use App\Http\Controllers\SparepartStokController;
 
 /*
@@ -94,6 +95,14 @@ Route::post('getproductinformationdetail',[CheckbookController::class,'getproduc
 // stok sparepart boleh dilihat semua peran
 Route::get('sparepart/stok', [SparepartStokController::class,'stok'])->name('sparepart.stok')->middleware('auth');
 Route::get('sparepart/perlu-dipesan', [SparepartStokController::class,'perluDipesan'])->name('sparepart.perlu-dipesan')->middleware('auth');
+
+// Ambil part (teknisi). 'auth' wajib di setiap route di bawah sparepart/ambil:
+// DenyViewerWrites meloloskan tamu, dan teknisi boleh menulis apa pun di bawahnya.
+Route::middleware(['auth', 'role:administrator,staff,teknisi'])->group(function () {
+    Route::get('sparepart/ambil', [SparepartAmbilController::class,'index'])->name('sparepart.ambil');
+    Route::post('sparepart/ambil', [SparepartAmbilController::class,'simpan'])->name('sparepart.ambil.simpan');
+    Route::delete('sparepart/ambil/{unitId}', [SparepartAmbilController::class,'batal'])->name('sparepart.ambil.batal')->whereNumber('unitId');
+});
 
 Route::get('/workorder', [WorkorderController::class,'index'])->name('workorder')->middleware('auth');
 Route::get('/workorder/create', [WorkorderController::class,'create'])->name('workorder.create')->middleware('auth');

@@ -36,6 +36,26 @@
                             <p>Repair Status Report</p>
                         </a>
                     </li>
+                    @if (Auth::user()->canWriteStock())
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->is('sparepart/ambil') ? 'active' : '' }}" href="/sparepart/ambil">
+                                <i class="fas fa-hand-holding "></i>
+                                <p>Ambil Part</p>
+                            </a>
+                        </li>
+                    @endif
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->is('sparepart/stok') ? 'active' : '' }}" href="/sparepart/stok">
+                            <i class="fas fa-boxes "></i>
+                            <p>Stok Sparepart</p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->is('sparepart/perlu-dipesan') ? 'active' : '' }}" href="/sparepart/perlu-dipesan">
+                            <i class="fas fa-shopping-cart "></i>
+                            <p>Perlu Dipesan</p>
+                        </a>
+                    </li>
                     <li class="nav-item has-treeview {{ request()->is('loandata*') || request()->is('loanbook*') || request()->is('loanstatusreport*') ? 'menu-open' : '' }}">
                         <a class="nav-link {{ request()->is('loandata*') || request()->is('loanbook*') || request()->is('loanstatusreport*') ? 'active' : '' }}" href="#">
                             <i class="fas fa-book-open "></i>

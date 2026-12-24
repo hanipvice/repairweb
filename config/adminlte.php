@@ -291,6 +291,21 @@ return [
             ],
         ],
         [
+            'text' => 'Ambil Part',
+            'url' => 'sparepart/ambil',
+            'icon' => 'fas fa-hand-holding',
+        ],
+        [
+            'text' => 'Stok Sparepart',
+            'url' => 'sparepart/stok',
+            'icon' => 'fas fa-boxes',
+        ],
+        [
+            'text' => 'Perlu Dipesan',
+            'url' => 'sparepart/perlu-dipesan',
+            'icon' => 'fas fa-shopping-cart',
+        ],
+        [
             'text' => 'Loan',
             'icon' => 'fas fa-book-open',
             'submenu' => [
