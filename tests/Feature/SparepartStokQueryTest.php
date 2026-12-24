@@ -46,6 +46,17 @@ class SparepartStokQueryTest extends TestCase
         $this->assertFalse($baris->menipis);
     }
 
+    public function test_batas_minimum_kosong_dengan_sisa_nol_tetap_tidak_menipis()
+    {
+        // 0 <= null bernilai true di PHP, jadi hanya sisa 0 yang menguji penjagaan batas kosong
+        $id = SparepartType::factory()->create(['batas_minimum' => null])->id;
+
+        $baris = StokQuery::ringkasan()->keyBy('id')[$id];
+        $this->assertSame(0, $baris->sisa);
+        $this->assertFalse($baris->menipis);
+        $this->assertNotContains($id, StokQuery::perluDipesan()->pluck('id')->all());
+    }
+
     public function test_sisa_tepat_di_batas_sudah_dianggap_menipis()
     {
         SparepartType::find($this->jenis['kabel_lcd'])->update(['batas_minimum' => 2]);
