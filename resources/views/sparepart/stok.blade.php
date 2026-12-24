@@ -1,9 +1,9 @@
 @extends('adminlte::page')
 
-@section('title', 'Stok Sparepart')
+@section('title', 'Stock List')
 
 @section('content_header')
-    <h1>Stok Sparepart</h1>
+    <h1>Stock List</h1>
 @stop
 
 @section('content')
@@ -22,13 +22,13 @@
         <div class="card-body">
             <div class="mb-3">
                 <a href="{{ route('sparepart.perlu-dipesan') }}" class="btn btn-outline-secondary btn-sm">
-                    <i class="fas fa-shopping-cart mr-1" aria-hidden="true"></i> Perlu Dipesan
+                    <i class="fas fa-shopping-cart mr-1" aria-hidden="true"></i> Reorder List
                 </a>
                 @if ($bolehAturBatas)
                     <button type="button" class="btn btn-outline-primary btn-sm tombol-jenis"
                             data-url="{{ route('sparepart.jenis.simpan') }}" data-metode="POST"
-                            data-judul="Tambah jenis part" data-berseri="0">
-                        <i class="fas fa-plus mr-1" aria-hidden="true"></i> Tambah Jenis Part
+                            data-judul="Add part type" data-berseri="0">
+                        <i class="fas fa-plus mr-1" aria-hidden="true"></i> Add Part Type
                     </button>
                 @endif
             </div>
@@ -37,16 +37,16 @@
                 <table class="table table-bordered table-hover" id="tabel-stok">
                     <thead>
                         <tr>
-                            <th>Nama Part</th>
-                            <th>Merek</th>
-                            <th>Model Cocok</th>
-                            <th>Berseri</th>
-                            <th>Sisa</th>
-                            <th>Dipesan</th>
-                            <th>Batas Minimum</th>
-                            <th>Keterangan</th>
+                            <th>Part Name</th>
+                            <th>Brand</th>
+                            <th>Fits Model</th>
+                            <th>Serialised</th>
+                            <th>In Stock</th>
+                            <th>On Order</th>
+                            <th>Reorder Level</th>
+                            <th>Notes</th>
                             @if ($bolehUbah)
-                                <th>Aksi</th>
+                                <th>Actions</th>
                             @endif
                         </tr>
                     </thead>
@@ -56,7 +56,7 @@
                                 <td>{{ $jenis->nama }}</td>
                                 <td>{{ $jenis->brand ?? '-' }}</td>
                                 <td>{{ $jenis->model_cocok ?? '-' }}</td>
-                                <td>{{ $jenis->berseri ? 'Ya' : 'Tidak' }}</td>
+                                <td>{{ $jenis->berseri ? 'Yes' : 'No' }}</td>
                                 <td>{{ $jenis->sisa }}</td>
                                 <td>{{ $jenis->dipesan }}</td>
                                 <td data-order="{{ $jenis->batas_minimum ?? -1 }}" data-search="{{ $jenis->batas_minimum }}">
@@ -66,8 +66,8 @@
                                             <input type="number" name="batas_minimum" class="form-control form-control-sm mr-1"
                                                    style="width: 5rem" min="0" max="65535" step="1" placeholder="-"
                                                    value="{{ $jenis->batas_minimum }}"
-                                                   aria-label="Batas minimum {{ $jenis->nama }}">
-                                            <button type="submit" class="btn btn-outline-primary btn-sm">Simpan</button>
+                                                   aria-label="Reorder level for {{ $jenis->nama }}">
+                                            <button type="submit" class="btn btn-outline-primary btn-sm">Save</button>
                                         </form>
                                     @else
                                         {{ $jenis->batas_minimum ?? '-' }}
@@ -75,7 +75,7 @@
                                 </td>
                                 <td>
                                     @if ($jenis->menipis)
-                                        <span class="badge badge-warning">Menipis</span>
+                                        <span class="badge badge-warning">Low stock</span>
                                     @endif
                                 </td>
                                 @if ($bolehUbah)
@@ -83,20 +83,20 @@
                                         @if ($bolehAturBatas)
                                             <button type="button" class="btn btn-outline-primary btn-sm text-nowrap tombol-jenis"
                                                     data-url="{{ route('sparepart.jenis.ubah', $jenis->id) }}" data-metode="PUT"
-                                                    data-judul="Sunting jenis part: {{ $jenis->nama }}"
+                                                    data-judul="Edit part type: {{ $jenis->nama }}"
                                                     data-nama="{{ $jenis->nama }}" data-merek="{{ $jenis->brand_id }}"
                                                     data-model="{{ $jenis->model_cocok }}" data-berseri="{{ $jenis->berseri ? 1 : 0 }}"
-                                                    data-batas="{{ $jenis->batas_minimum }}">Sunting</button>
+                                                    data-batas="{{ $jenis->batas_minimum }}">Edit</button>
                                         @endif
                                         @if ($jenis->sisa > 0)
                                             <button type="button" class="btn btn-outline-danger btn-sm text-nowrap tombol-keluar"
                                                     data-jenis="{{ $jenis->id }}" data-nama="{{ $jenis->nama }}"
-                                                    data-berseri="{{ $jenis->berseri ? 1 : 0 }}">Catat keluar</button>
+                                                    data-berseri="{{ $jenis->berseri ? 1 : 0 }}">Write off</button>
                                         @endif
                                         @if (isset($unitDicatatKeluar[$jenis->id]))
                                             <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap tombol-kembalikan"
                                                     data-jenis="{{ $jenis->id }}" data-nama="{{ $jenis->nama }}"
-                                                    data-templat="pilihan-kembali">Kembalikan</button>
+                                                    data-templat="pilihan-kembali">Return</button>
                                         @endif
                                     </td>
                                 @endif
@@ -114,7 +114,7 @@
                 <form class="modal-content" id="form-jenis">
                     <div class="modal-header">
                         <h5 class="modal-title" id="judul-jenis"></h5>
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                             <span aria-hidden="true">&times;</span>
                         </button>
                     </div>
@@ -122,41 +122,41 @@
                         <div class="alert alert-danger d-none" role="alert" id="jenis-gagal"></div>
 
                         <div class="form-group">
-                            <label for="jenis-nama">Nama part</label>
+                            <label for="jenis-nama">Part name</label>
                             <input type="text" id="jenis-nama" class="form-control" maxlength="150" required>
                         </div>
                         <div class="form-group">
-                            <label for="jenis-merek">Merek</label>
+                            <label for="jenis-merek">Brand</label>
                             <select id="jenis-merek" class="form-control">
-                                <option value="">Tanpa merek</option>
+                                <option value="">No brand</option>
                                 @foreach ($daftarMerek as $merek)
                                     <option value="{{ $merek->id }}">{{ $merek->brand_name }}</option>
                                 @endforeach
                             </select>
                         </div>
                         <div class="form-group">
-                            <label for="jenis-model">Model cocok</label>
+                            <label for="jenis-model">Fits model</label>
                             {{-- diisi pengguna: part hasil impor tidak membawa model cocok dari workbook --}}
                             <input type="text" id="jenis-model" class="form-control" maxlength="50"
-                                   placeholder="Mis. Z2C, FST-16S">
+                                   placeholder="e.g. Z2C, FST-16S">
                         </div>
                         <div class="form-group">
-                            <label for="jenis-berseri">Berseri</label>
+                            <label for="jenis-berseri">Serialised</label>
                             <select id="jenis-berseri" class="form-control">
-                                <option value="0">Tidak</option>
-                                <option value="1">Ya</option>
+                                <option value="0">No</option>
+                                <option value="1">Yes</option>
                             </select>
                         </div>
                         <div class="form-group">
-                            <label for="jenis-batas">Batas minimum</label>
+                            <label for="jenis-batas">Reorder level</label>
                             {{-- dikosongkan = jenis ini tidak pernah ditandai menipis; 0 = ditandai saat habis --}}
                             <input type="number" id="jenis-batas" class="form-control" min="0" max="65535" step="1"
                                    placeholder="-">
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
-                        <button type="submit" class="btn btn-primary" id="simpan-jenis">Simpan</button>
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary" id="simpan-jenis">Save</button>
                     </div>
                 </form>
             </div>
@@ -169,36 +169,36 @@
                 <form class="modal-content" id="form-keluar">
                     <div class="modal-header">
                         <h5 class="modal-title" id="judul-keluar"></h5>
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                             <span aria-hidden="true">&times;</span>
                         </button>
                     </div>
                     <div class="modal-body">
                         <div class="alert alert-danger d-none" role="alert" id="keluar-gagal"></div>
-                        <p class="text-muted">Untuk perbaikan, pakai layar Ambil Part.</p>
+                        <p class="text-muted">For repairs, use the Take Part screen.</p>
 
                         {{-- jenis tak berseri: unitnya tak bisa dibedakan, pilihan ini disembunyikan --}}
                         <div class="form-group" id="isian-unit">
-                            <label for="keluar-unit">Nomor seri</label>
+                            <label for="keluar-unit">Serial number</label>
                             <select id="keluar-unit" class="form-control"></select>
                         </div>
                         <div class="form-group">
-                            <label for="keluar-sebab">Sebab</label>
+                            <label for="keluar-sebab">Reason</label>
                             <select id="keluar-sebab" class="form-control" required>
-                                <option value="">Pilih sebab</option>
-                                <option value="{{ \App\Support\Sparepart\StatusUnit::SEBAB_HILANG }}">Hilang</option>
-                                <option value="{{ \App\Support\Sparepart\StatusUnit::SEBAB_RUSAK }}">Rusak</option>
-                                <option value="{{ \App\Support\Sparepart\StatusUnit::SEBAB_DIKEMBALIKAN }}">Dikembalikan ke principal</option>
+                                <option value="">Choose a reason</option>
+                                <option value="{{ \App\Support\Sparepart\StatusUnit::SEBAB_HILANG }}">{{ \App\Support\Sparepart\StatusUnit::labelSebab(\App\Support\Sparepart\StatusUnit::SEBAB_HILANG) }}</option>
+                                <option value="{{ \App\Support\Sparepart\StatusUnit::SEBAB_RUSAK }}">{{ \App\Support\Sparepart\StatusUnit::labelSebab(\App\Support\Sparepart\StatusUnit::SEBAB_RUSAK) }}</option>
+                                <option value="{{ \App\Support\Sparepart\StatusUnit::SEBAB_DIKEMBALIKAN }}">{{ \App\Support\Sparepart\StatusUnit::labelSebab(\App\Support\Sparepart\StatusUnit::SEBAB_DIKEMBALIKAN) }}</option>
                             </select>
                         </div>
                         <div class="form-group">
-                            <label for="keluar-keterangan">Keterangan</label>
+                            <label for="keluar-keterangan">Notes</label>
                             <textarea id="keluar-keterangan" class="form-control" rows="3" maxlength="500" required></textarea>
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
-                        <button type="submit" class="btn btn-primary" id="simpan-keluar">Simpan</button>
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary" id="simpan-keluar">Save</button>
                     </div>
                 </form>
             </div>
@@ -209,7 +209,7 @@
                 <form class="modal-content" id="form-kembali">
                     <div class="modal-header">
                         <h5 class="modal-title" id="judul-kembali"></h5>
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                             <span aria-hidden="true">&times;</span>
                         </button>
                     </div>
@@ -217,17 +217,17 @@
                         <div class="alert alert-danger d-none" role="alert" id="kembali-gagal"></div>
 
                         <div class="form-group">
-                            <label for="kembali-unit">Unit yang kembali</label>
+                            <label for="kembali-unit">Returning unit</label>
                             <select id="kembali-unit" class="form-control" required></select>
                         </div>
                         <div class="form-group">
-                            <label for="kembali-keterangan">Keterangan</label>
+                            <label for="kembali-keterangan">Notes</label>
                             <textarea id="kembali-keterangan" class="form-control" rows="3" maxlength="500" required></textarea>
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
-                        <button type="submit" class="btn btn-primary" id="simpan-kembali">Kembalikan ke lemari</button>
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary" id="simpan-kembali">Return to stock</button>
                     </div>
                 </form>
             </div>
@@ -239,18 +239,18 @@
                 <template id="pilihan-keluar-{{ $jenis->id }}">
                     {{-- tanpa pilihan kosong, nomor seri pertama terpilih sendiri dan bisa salah hapus --}}
                     @if ($jenis->berseri)
-                        <option value="">Pilih nomor seri</option>
+                        <option value="">Choose a serial number</option>
                     @endif
                     @foreach ($unitDiLemari[$jenis->id] as $unit)
-                        <option value="{{ $unit->id }}">{{ $unit->serial ?: 'Tanpa nomor seri (#' . $unit->id . ')' }}</option>
+                        <option value="{{ $unit->id }}">{{ $unit->serial ?: 'No serial number (#' . $unit->id . ')' }}</option>
                     @endforeach
                 </template>
             @endif
             @if (isset($unitDicatatKeluar[$jenis->id]))
                 <template id="pilihan-kembali-{{ $jenis->id }}">
-                    <option value="">Pilih unit</option>
+                    <option value="">Choose a unit</option>
                     @foreach ($unitDicatatKeluar[$jenis->id] as $unit)
-                        <option value="{{ $unit->id }}">{{ $unit->serial ?: '#' . $unit->id }} — {{ $unit->sebab_keluar }}: {{ \Illuminate\Support\Str::limit($unit->keterangan, 60) }}</option>
+                        <option value="{{ $unit->id }}">{{ $unit->serial ?: '#' . $unit->id }} — {{ \App\Support\Sparepart\StatusUnit::labelSebab($unit->sebab_keluar) }}: {{ \Illuminate\Support\Str::limit($unit->keterangan, 60) }}</option>
                     @endforeach
                 </template>
             @endif
@@ -289,7 +289,7 @@
                     var isi = xhr.responseJSON || {};
                     var pesan = isi.errors
                         ? $.map(isi.errors, function (daftar) { return daftar[0]; }).join(' ')
-                        : (isi.message || 'Gagal menyimpan. Periksa sambungan lalu coba lagi.');
+                        : (isi.message || 'Could not save. Check your connection and try again.');
 
                     $gagal.text(pesan).removeClass('d-none');
                     // isian batas bisa jauh di bawah kotak pesannya
@@ -344,7 +344,7 @@
                 $('#form-keluar')[0].reset();
                 $('#keluar-gagal').addClass('d-none');
                 $('#simpan-keluar').prop('disabled', false);
-                $('#judul-keluar').text('Catat keluar: ' + $(this).data('nama'));
+                $('#judul-keluar').text('Write off: ' + $(this).data('nama'));
                 $('#isian-unit').toggleClass('d-none', !berseri);
                 $('#modal-keluar').modal('show');
             });
@@ -364,7 +364,7 @@
                 $('#form-kembali')[0].reset();
                 $('#kembali-gagal').addClass('d-none');
                 $('#simpan-kembali').prop('disabled', false);
-                $('#judul-kembali').text('Kembalikan ke lemari: ' + $(this).data('nama'));
+                $('#judul-kembali').text('Return to stock: ' + $(this).data('nama'));
                 $('#modal-kembali').modal('show');
             });
 

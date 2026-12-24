@@ -134,19 +134,19 @@
 
                     @if ($partStok['dariStok'])
                         <div class="col-md-12">
-                            <p class="text-muted">Nama part yang terkunci berasal dari catatan pengambilan stok teknisi. Harganya tetap diketik di sini.</p>
+                            <p class="text-muted">Locked part names come from the technicians' stock records. Their prices are still typed here.</p>
                         </div>
                     @endif
                     @if ($partStok['sisa'])
                         <div class="col-md-12">
-                            <div class="alert alert-warning" role="alert">Ada part yang diambil tetapi tidak muat di 4 baris part. Tidak masuk: {{ implode(', ', $partStok['sisa']) }}.</div>
+                            <div class="alert alert-warning" role="alert">Some parts that were taken do not fit in the 4 part rows. Left out: {{ implode(', ', $partStok['sisa']) }}.</div>
                         </div>
                     @endif
 
                     @if ($kalimatPerhatian)
                         <div class="col-md-12">
                             <div class="alert alert-warning" role="alert">
-                                Periksa part sebelum quotation dicetak:
+                                Check the parts before printing the quotation:
                                 @foreach ($kalimatPerhatian as $kalimat)
                                     <div>{{ $kalimat }}</div>
                                 @endforeach
@@ -161,7 +161,7 @@
                             <x-adminlte-input value="{{ $partStok['nama'][$no - 1] }}" name="part_{{ $no }}_name" :readonly="isset($partStok['dariStok'][$no - 1])"
                                 label="Part {{ $no }} Name" placeholder="Part {{ $no }} Name" />
                             @if (isset($perhatian['dikembalikan'][$no - 1]))
-                                <small class="d-block text-danger mt-n2 mb-3">Part ini sudah dikembalikan; kosongkan bila tidak ditagihkan.</small>
+                                <small class="d-block text-danger mt-n2 mb-3">This part has been returned; clear it if it is not being billed.</small>
                             @endif
                         </div>
 
@@ -169,7 +169,7 @@
                             <x-adminlte-input id="{{ $idHarga }}" value="{{ 'Rp. ' . number_format((int)$datawo->{'part_' . $no . '_price'},0,',','.') }}" name="part_{{ $no }}_price"
                                 label="Part {{ $no }} Price" placeholder="Part {{ $no }} Price" />
                             @if (isset($perhatian['tanpaHarga'][$no - 1]))
-                                <small class="d-block text-danger mt-n2 mb-3">Perlu harga, kalau tidak part ini tidak akan tercetak di quotation.</small>
+                                <small class="d-block text-danger mt-n2 mb-3">Needs a price, otherwise this part will not print on the quotation.</small>
                             @endif
                         </div>
                     @endforeach

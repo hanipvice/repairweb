@@ -74,7 +74,7 @@ class SparepartStokController extends Controller
             return $jenis;
         }, 3); // diulang bila deadlock
 
-        return $this->berhasil($request, $data['jumlah'] . ' ' . $jenis->nama . ' ditandai dipesan.');
+        return $this->berhasil($request, $data['jumlah'] . ' ' . $jenis->nama . ' marked as ordered.');
     }
 
     public function batalPesan(Request $request)
@@ -87,7 +87,7 @@ class SparepartStokController extends Controller
 
             if ($dipesan->count() < $data['jumlah']) {
                 throw ValidationException::withMessages([
-                    'jumlah' => 'Pesanan ' . $jenis->nama . ' yang masih terbuka hanya ' . $dipesan->count() . '.',
+                    'jumlah' => 'Only ' . $dipesan->count() . ' ' . $jenis->nama . ' still on order.',
                 ]);
             }
 
@@ -98,7 +98,7 @@ class SparepartStokController extends Controller
             return $jenis;
         }, 3);
 
-        return $this->berhasil($request, 'Pesanan ' . $data['jumlah'] . ' ' . $jenis->nama . ' dibatalkan.');
+        return $this->berhasil($request, 'Order for ' . $data['jumlah'] . ' ' . $jenis->nama . ' cancelled.');
     }
 
     /**
@@ -141,7 +141,7 @@ class SparepartStokController extends Controller
             return $jenis;
         }, 3);
 
-        return $this->berhasil($request, $data['jumlah'] . ' ' . $jenis->nama . ' masuk lemari.');
+        return $this->berhasil($request, $data['jumlah'] . ' ' . $jenis->nama . ' received into stock.');
     }
 
     /**
@@ -156,14 +156,14 @@ class SparepartStokController extends Controller
             'sebab' => ['required', Rule::in($this->sebabBukanPerbaikan())],
             'keterangan' => ['required', 'string', 'max:500'],
         ], [
-            'keterangan.required' => 'Isi keterangan: apa yang terjadi dengan part ini.',
-        ]);
+            'keterangan.required' => 'Add notes: what happened to this part.',
+        ], ['sparepart_unit_id' => 'part unit', 'sebab' => 'reason', 'keterangan' => 'notes']);
 
         $unit = DB::transaction(function () use ($data) {
             $unit = SparepartUnit::where('id', $data['sparepart_unit_id'])->lockForUpdate()->first();
 
             if (! $unit) {
-                abort(404, 'Unit part tidak ditemukan.');
+                abort(404, 'Part unit not found.');
             }
 
             // unit yang masih dipesan atau sudah keluar ditolak oleh pindahkan()
@@ -175,7 +175,7 @@ class SparepartStokController extends Controller
             return $unit;
         }, 3);
 
-        return $this->berhasil($request, $unit->jenis->nama . ' tercatat ' . $data['sebab'] . '.');
+        return $this->berhasil($request, $unit->jenis->nama . ' recorded as ' . lcfirst(StatusUnit::labelSebab($data['sebab'])) . '.');
     }
 
     /**
@@ -189,19 +189,19 @@ class SparepartStokController extends Controller
             'sparepart_unit_id' => ['required', 'integer'],
             'keterangan' => ['required', 'string', 'max:500'],
         ], [
-            'keterangan.required' => 'Isi keterangan: kenapa part ini kembali ke lemari.',
-        ]);
+            'keterangan.required' => 'Add notes: why this part is returning to stock.',
+        ], ['sparepart_unit_id' => 'part unit', 'keterangan' => 'notes']);
 
         $unit = DB::transaction(function () use ($data) {
             $unit = SparepartUnit::where('id', $data['sparepart_unit_id'])->lockForUpdate()->first();
 
             if (! $unit) {
-                abort(404, 'Unit part tidak ditemukan.');
+                abort(404, 'Part unit not found.');
             }
 
             if ($unit->status !== StatusUnit::KELUAR
                 || ! in_array($unit->sebab_keluar, $this->sebabBukanPerbaikan(), true)) {
-                abort(409, 'Unit ini tidak sedang tercatat hilang, rusak, atau dikembalikan.');
+                abort(409, 'This unit is not currently recorded as lost, damaged, or returned to principal.');
             }
 
             // sebab dan keterangan lamanya tetap terbaca di riwayat
@@ -213,7 +213,7 @@ class SparepartStokController extends Controller
             return $unit;
         }, 3);
 
-        return $this->berhasil($request, $unit->jenis->nama . ' kembali ke lemari.');
+        return $this->berhasil($request, $unit->jenis->nama . ' returned to stock.');
     }
 
     public function batas(Request $request, $id)
@@ -221,12 +221,12 @@ class SparepartStokController extends Controller
         $data = $request->validate([
             // 'present': permintaan tanpa isian tidak boleh mengosongkan batas
             'batas_minimum' => ['present', 'nullable', 'integer', 'min:0', 'max:65535'],
-        ]);
+        ], [], ['batas_minimum' => 'reorder level']);
 
         $jenis = SparepartType::findOrFail($id);
         $jenis->update(['batas_minimum' => $data['batas_minimum']]);
 
-        return $this->berhasil($request, 'Batas minimum ' . $jenis->nama . ' disimpan.');
+        return $this->berhasil($request, 'Reorder level for ' . $jenis->nama . ' saved.');
     }
 
     /**
@@ -238,7 +238,7 @@ class SparepartStokController extends Controller
     {
         $jenis = SparepartType::create($this->validasiJenis($request));
 
-        return $this->berhasil($request, 'Jenis part ' . $jenis->nama . ' ditambahkan.');
+        return $this->berhasil($request, 'Part type ' . $jenis->nama . ' added.');
     }
 
     public function ubahJenis(Request $request, $id)
@@ -246,7 +246,7 @@ class SparepartStokController extends Controller
         $jenis = SparepartType::findOrFail($id);
         $jenis->update($this->validasiJenis($request, $id));
 
-        return $this->berhasil($request, 'Jenis part ' . $jenis->nama . ' disimpan.');
+        return $this->berhasil($request, 'Part type ' . $jenis->nama . ' saved.');
     }
 
     /**
@@ -277,8 +277,14 @@ class SparepartStokController extends Controller
             'berseri' => ['required', 'boolean'],
             'batas_minimum' => array_merge($wajibHadir, ['nullable', 'integer', 'min:0', 'max:65535']),
         ], [
-            'nama.unique' => 'Nama jenis part ini sudah dipakai, termasuk oleh jenis yang pernah dihapus.',
-            'brand_id.exists' => 'Merek yang dipilih tidak ada.',
+            'nama.unique' => 'This part type name is already taken, including by part types that have been deleted.',
+            'brand_id.exists' => 'The selected brand does not exist.',
+        ], [
+            'nama' => 'part name',
+            'brand_id' => 'brand',
+            'model_cocok' => 'fits model',
+            'berseri' => 'serialised',
+            'batas_minimum' => 'reorder level',
         ]);
     }
 
@@ -299,7 +305,13 @@ class SparepartStokController extends Controller
         return $request->validate([
             'sparepart_type_id' => ['required', 'integer', Rule::exists('sparepart_types', 'id')->whereNull('deleted_at')],
             'jumlah' => ['required', 'integer', 'min:1', 'max:' . self::JUMLAH_MAKSIMAL],
-        ] + $tambahan);
+        ] + $tambahan, [], [
+            'sparepart_type_id' => 'part type',
+            'jumlah' => 'quantity',
+            'serial' => 'serial number',
+            'serial.*' => 'serial number',
+            'sisa_pesanan' => 'remaining order',
+        ]);
     }
 
     /**
@@ -335,12 +347,12 @@ class SparepartStokController extends Controller
         }, $masukan), 'strlen'));
 
         if (count($serial) !== $jumlah || count($masukan) !== $jumlah) {
-            $this->tolakSerial('Isi nomor seri sebanyak jumlah yang datang (' . $jumlah . ').');
+            $this->tolakSerial('Enter as many serial numbers as the quantity received (' . $jumlah . ').');
         }
 
         // MySQL membandingkan tanpa membedakan besar kecil huruf, jadi di sini juga
         if (count(array_unique(array_map('mb_strtoupper', $serial))) !== $jumlah) {
-            $this->tolakSerial('Ada nomor seri yang diisi lebih dari sekali.');
+            $this->tolakSerial('A serial number was entered more than once.');
         }
 
         $sudahAda = SparepartUnit::where('sparepart_type_id', $jenis->id)
@@ -349,7 +361,7 @@ class SparepartStokController extends Controller
             ->pluck('serial');
 
         if ($sudahAda->isNotEmpty()) {
-            $this->tolakSerial('Nomor seri sudah tercatat: ' . $sudahAda->implode(', ') . '.');
+            $this->tolakSerial('Serial number already recorded: ' . $sudahAda->implode(', ') . '.');
         }
 
         return $serial;
@@ -380,7 +392,7 @@ class SparepartStokController extends Controller
         $dari = $unit->status;
 
         if (! StatusUnit::bolehPindah($dari, $ke)) {
-            abort(409, 'Status unit sudah berubah. Muat ulang halaman.');
+            abort(409, 'The unit status has changed. Reload the page.');
         }
 
         $unit->update(['status' => $ke] + $isian);

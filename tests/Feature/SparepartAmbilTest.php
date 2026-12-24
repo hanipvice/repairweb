@@ -270,7 +270,7 @@ class SparepartAmbilTest extends TestCase
 
         $this->actingAs($this->teknisi)->get(route('sparepart.stok'))->assertOk();
         $this->actingAs($this->teknisi)->get(route('sparepart.ambil'))
-            ->assertOk()->assertSee('Check Book tidak ditemukan');
+            ->assertOk()->assertSee('Check Book not found');
 
         // tidak bisa dipastikan masih diperbaiki, jadi hanya staff/admin yang boleh membatalkan
         $this->batal($this->unitTerambil()->id)->assertStatus(403);
@@ -327,7 +327,7 @@ class SparepartAmbilTest extends TestCase
             ->assertSee('Mainboard Z2C')
             ->assertSee('data-unit="' . $this->unit['mainboard_s1'] . '"', false)
             ->assertDontSee('data-unit="' . $this->unit['mainboard_dipakai'] . '"', false)
-            ->assertSee('Bukan untuk unit pelanggan');
+            ->assertSee('Not for a customer unit');
     }
 
     public function test_viewer_dan_tamu_tidak_bisa_memakai_jalur_ambil()

@@ -169,9 +169,9 @@ class PartWorkOrder
     public static function kalimatPerhatian(array $perhatian): array
     {
         $akhiran = [
-            'tanpaHarga' => 'belum ada harga.',
-            'dikembalikan' => 'sudah dikembalikan.',
-            'hargaTanpaNama' => 'ada harga tapi nama kosong. Barisnya akan tercetak di quotation dengan keterangan kosong.',
+            'tanpaHarga' => 'no price yet.',
+            'dikembalikan' => 'already returned.',
+            'hargaTanpaNama' => 'has a price but no name. Its row will print on the quotation with a blank description.',
         ];
 
         $kalimat = [];
