@@ -291,19 +291,22 @@ return [
             ],
         ],
         [
-            'text' => 'Ambil Part',
-            'url' => 'sparepart/ambil',
-            'icon' => 'fas fa-hand-holding',
-        ],
-        [
-            'text' => 'Stok Sparepart',
-            'url' => 'sparepart/stok',
+            'text' => 'Stock',
             'icon' => 'fas fa-boxes',
-        ],
-        [
-            'text' => 'Perlu Dipesan',
-            'url' => 'sparepart/perlu-dipesan',
-            'icon' => 'fas fa-shopping-cart',
+            'submenu' => [
+                [
+                    'text' => 'Take Part',
+                    'url' => 'sparepart/ambil',
+                ],
+                [
+                    'text' => 'Stock List',
+                    'url' => 'sparepart/stok',
+                ],
+                [
+                    'text' => 'Reorder List',
+                    'url' => 'sparepart/perlu-dipesan',
+                ],
+            ],
         ],
         [
             'text' => 'Loan',
