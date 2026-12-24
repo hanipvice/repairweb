@@ -7,6 +7,10 @@
 @stop
 
 @section('content')
+    @if (session('peringatan'))
+        <div class="alert alert-warning" role="alert">{{ session('peringatan') }}</div>
+    @endif
+
     <div class="card">
         {{--
         <div class="card-header" style="">

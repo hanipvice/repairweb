@@ -11,6 +11,7 @@ use App\Models\Part;
 use App\Models\WorkOrder;
 use App\Models\PaymentStatus;
 use App\Models\WorkOrderStatus;
+use App\Support\Sparepart\PartWorkOrder;
 use Illuminate\Support\Carbon;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
@@ -181,7 +182,11 @@ class WorkorderController extends Controller
         $listPart = Part::get();
         $listPaymentStatus = PaymentStatus::get();
 
+        // tampilkan susunan yang akan disimpan, supaya harga diketik untuk part yang benar
+        $partStok = $this->susunPartDariStok($id, [$wo->part_1_name, $wo->part_2_name, $wo->part_3_name, $wo->part_4_name]);
+
         return view('workorder.edit',[
+            'partStok'=>$partStok,
             'datawo'=> $wo,
             'wostatus'=>$wostatus,
             'listReciever'=>$listReciever,
@@ -228,6 +233,14 @@ class WorkorderController extends Controller
         $wo->total_parts=str_replace('.', '', str_replace('Rp. ', '', $request->total_parts));
         $wo->grand_total=str_replace('.', '', str_replace('Rp. ', '', $request->grand_total));
         $wo->email_to=$request->email_to;
+
+        // nama part yang diambil teknisi mengisi slot yang masih kosong; harga tetap dari admin
+        $partStok = $this->susunPartDariStok($id, [$wo->part_1_name, $wo->part_2_name, $wo->part_3_name, $wo->part_4_name]);
+        foreach (array_keys($partStok['dariStok']) as $i) {
+            $kolom = 'part_' . ($i + 1) . '_name';
+            $wo->$kolom = $partStok['nama'][$i];
+        }
+
         $wo->save();
 
         $checkbook = CheckBook::all()->where('checkbook_id', '=', $id)->first();
@@ -236,7 +249,22 @@ class WorkorderController extends Controller
         $checkbookupdate['updated_at'] = Carbon::now()->toDateTimeString();
         $checkbook->update($checkbookupdate);
 
+        if ($partStok['sisa']) {
+            $request->session()->flash('peringatan', 'CBID ' . $id . ': ada part yang diambil tetapi tidak muat di 4 baris part Work Order. Tidak masuk: ' . implode(', ', $partStok['sisa']) . '.');
+        }
+
         return redirect()->route('workorder');
+    }
+
+    /**
+     * $cbid adalah check_books.checkbook_id (sama dengan work_orders.checkbook_id),
+     * sedangkan catatan stok menyimpan check_books.id.
+     */
+    private function susunPartDariStok($cbid, array $slot): array
+    {
+        $checkBookId = (int) CheckBook::where('checkbook_id', $cbid)->value('id');
+
+        return PartWorkOrder::susun($slot, PartWorkOrder::namaDiambil($checkBookId));
     }
 
     public function export()

@@ -132,26 +132,37 @@
                     <x-adminlte-input id="rupiah4" value="{{ 'Rp. ' . number_format((int)$datawo->total_service,0,',','.') }}" name="total_service"
                         label="Total Service  (Service Price and all shipment prices)" placeholder="Total Service" fgroup-class="col-md-12" readonly />
 
-                    <x-adminlte-input value="{{ $datawo->part_1_name }}" name="part_1_name"
+                    @if ($partStok['dariStok'])
+                        <div class="col-md-12">
+                            <p class="text-muted">Nama part yang terkunci berasal dari catatan pengambilan stok teknisi. Harganya tetap diketik di sini.</p>
+                        </div>
+                    @endif
+                    @if ($partStok['sisa'])
+                        <div class="col-md-12">
+                            <div class="alert alert-warning" role="alert">Ada part yang diambil tetapi tidak muat di 4 baris part. Tidak masuk: {{ implode(', ', $partStok['sisa']) }}.</div>
+                        </div>
+                    @endif
+
+                    <x-adminlte-input value="{{ $partStok['nama'][0] }}" name="part_1_name" :readonly="isset($partStok['dariStok'][0])"
                         label="Part 1 Name" placeholder="Part 1 Name" fgroup-class="col-md-6" />
 
                     <x-adminlte-input id="rupiah5" value="{{ 'Rp. ' . number_format((int)$datawo->part_1_price,0,',','.') }}" name="part_1_price"
                         label="Part 1 Price" placeholder="Part 1 Price" fgroup-class="col-md-6" />
 
-                    <x-adminlte-input value="{{ $datawo->part_2_name }}" name="part_2_name"
+                    <x-adminlte-input value="{{ $partStok['nama'][1] }}" name="part_2_name" :readonly="isset($partStok['dariStok'][1])"
                         label="Part 2 Name" placeholder="Part 2 Name" fgroup-class="col-md-6" />
 
                     <x-adminlte-input id="rupiah6" value="{{ 'Rp. ' . number_format((int)$datawo->part_2_price,0,',','.') }}" name="part_2_price"
                         label="Part 2 Price" placeholder="Part 2 Price" fgroup-class="col-md-6" />
 
 
-                    <x-adminlte-input value="{{ $datawo->part_3_name }}" name="part_3_name"
+                    <x-adminlte-input value="{{ $partStok['nama'][2] }}" name="part_3_name" :readonly="isset($partStok['dariStok'][2])"
                         label="Part 3 Name" placeholder="Part 3 Name" fgroup-class="col-md-6" />
 
                     <x-adminlte-input id="rupiah9" value="{{ 'Rp. ' . number_format((int)$datawo->part_3_price,0,',','.') }}" name="part_3_price"
                         label="Part 3 Price" placeholder="Part 3 Price" fgroup-class="col-md-6" />
 
-                    <x-adminlte-input value="{{ $datawo->part_4_name }}" name="part_4_name"
+                    <x-adminlte-input value="{{ $partStok['nama'][3] }}" name="part_4_name" :readonly="isset($partStok['dariStok'][3])"
                         label="Part 4 Name" placeholder="Part 4 Name" fgroup-class="col-md-6" />
 
                     <x-adminlte-input id="rupiah10" value="{{ 'Rp. ' . number_format((int)$datawo->part_4_price,0,',','.') }}" name="part_4_price"
