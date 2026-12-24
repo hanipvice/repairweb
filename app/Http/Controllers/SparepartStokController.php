@@ -250,9 +250,10 @@ class SparepartStokController extends Controller
     }
 
     /**
-     * Isian jenis part. Batas minimum di sini memakai aturan yang sama dengan
-     * batas(): pada penyuntingan 'present' menjaga agar permintaan tanpa isian
-     * tidak diam-diam mengosongkannya.
+     * Isian jenis part. Pada penyuntingan setiap isian wajib hadir ('present',
+     * seperti pada batas()): permintaan sebagian ditolak, bukan diterapkan
+     * separuh, sehingga tidak ada isian yang diam-diam terkosongkan atau
+     * tertinggal. Formnya memang selalu mengirim kelimanya.
      *
      * @param  int|null  $id  jenis yang sedang disunting, null bila menambah
      */
@@ -262,19 +263,19 @@ class SparepartStokController extends Controller
         // Rule::unique dipakai apa adanya (tanpa menyaring deleted_at): kalau
         // tidak, penyimpanan melempar galat database alih-alih pesan validasi.
         $nama = Rule::unique('sparepart_types', 'nama');
-        $batas = ['nullable'];
+        $wajibHadir = [];
 
         if ($id !== null) {
             $nama = $nama->ignore($id);
-            $batas = ['present', 'nullable'];
+            $wajibHadir = ['present'];
         }
 
         return $request->validate([
             'nama' => ['required', 'string', 'max:150', $nama],
-            'brand_id' => ['nullable', 'integer', Rule::exists('brands', 'id')->whereNull('deleted_at')],
-            'model_cocok' => ['nullable', 'string', 'max:50'],
+            'brand_id' => array_merge($wajibHadir, ['nullable', 'integer', Rule::exists('brands', 'id')->whereNull('deleted_at')]),
+            'model_cocok' => array_merge($wajibHadir, ['nullable', 'string', 'max:50']),
             'berseri' => ['required', 'boolean'],
-            'batas_minimum' => array_merge($batas, ['integer', 'min:0', 'max:65535']),
+            'batas_minimum' => array_merge($wajibHadir, ['nullable', 'integer', 'min:0', 'max:65535']),
         ], [
             'nama.unique' => 'Nama jenis part ini sudah dipakai, termasuk oleh jenis yang pernah dihapus.',
             'brand_id.exists' => 'Merek yang dipilih tidak ada.',

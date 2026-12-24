@@ -182,17 +182,27 @@ class SparepartJenisTest extends TestCase
         $this->assertSame(0, SparepartType::where('nama', 'Pisau Pemotong Z2C')->count());
     }
 
-    public function test_menyunting_jenis_tanpa_isian_batas_tidak_mengosongkannya()
+    public function test_menyunting_jenis_dengan_isian_sebagian_ditolak_tanpa_mengubah_apa_pun()
     {
+        // permintaan sebagian tidak boleh diterapkan separuh: isian yang tidak
+        // ikut terkirim akan terbaca sebagai 'biarkan' untuk sebagian kolom dan
+        // 'kosongkan' untuk sebagian yang lain
         $this->actingAs($this->pengguna('administrator'));
         $id = $this->jenis['kabel_lcd'];
+        SparepartType::find($id)->update(['brand_id' => $this->merek, 'model_cocok' => 'Z1C']);
 
-        $isian = $this->isian(['nama' => 'Kabel LCD']);
-        unset($isian['batas_minimum']);
+        foreach (['batas_minimum', 'brand_id', 'model_cocok'] as $hilang) {
+            $isian = $this->isian(['nama' => 'Kabel LCD']);
+            unset($isian[$hilang]);
 
-        $this->putJson(route('sparepart.jenis.ubah', $id), $isian)
-            ->assertStatus(422)
-            ->assertJsonValidationErrors('batas_minimum');
-        $this->assertSame(1, SparepartType::find($id)->batas_minimum);
+            $this->putJson(route('sparepart.jenis.ubah', $id), $isian)
+                ->assertStatus(422)
+                ->assertJsonValidationErrors($hilang);
+        }
+
+        $jenis = SparepartType::find($id);
+        $this->assertSame(1, $jenis->batas_minimum);
+        $this->assertSame((int) $this->merek, (int) $jenis->brand_id);
+        $this->assertSame('Z1C', $jenis->model_cocok);
     }
 }
