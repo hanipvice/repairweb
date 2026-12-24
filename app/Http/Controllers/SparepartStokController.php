@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Brand;
 use App\Models\SparepartType;
 use App\Models\SparepartUnit;
 use App\Models\SparepartUnitLog;
@@ -35,10 +36,16 @@ class SparepartStokController extends Controller
                 ->whereIn('sebab_keluar', $this->sebabBukanPerbaikan()));
         }
 
+        // pilihan merek untuk form jenis part, hanya dipakai administrator
+        $daftarMerek = Auth::user()->isAdministrator()
+            ? Brand::orderBy('brand_name')->get()
+            : collect();
+
         return view('sparepart.stok', [
             'daftarJenis' => StokQuery::ringkasan(),
             'unitDiLemari' => $unitDiLemari,
             'unitDicatatKeluar' => $unitDicatatKeluar,
+            'daftarMerek' => $daftarMerek,
         ]);
     }
 
@@ -220,6 +227,58 @@ class SparepartStokController extends Controller
         $jenis->update(['batas_minimum' => $data['batas_minimum']]);
 
         return $this->berhasil($request, 'Batas minimum ' . $jenis->nama . ' disimpan.');
+    }
+
+    /**
+     * Jenis part baru. Impor workbook adalah satu-satunya penulis lain tabel ini
+     * dan tidak pernah mengisi merek maupun model cocok, jadi form inilah jalan
+     * mencatat part yang baru dikirim principal dan melengkapi yang sudah ada.
+     */
+    public function simpanJenis(Request $request)
+    {
+        $jenis = SparepartType::create($this->validasiJenis($request));
+
+        return $this->berhasil($request, 'Jenis part ' . $jenis->nama . ' ditambahkan.');
+    }
+
+    public function ubahJenis(Request $request, $id)
+    {
+        $jenis = SparepartType::findOrFail($id);
+        $jenis->update($this->validasiJenis($request, $id));
+
+        return $this->berhasil($request, 'Jenis part ' . $jenis->nama . ' disimpan.');
+    }
+
+    /**
+     * Isian jenis part. Batas minimum di sini memakai aturan yang sama dengan
+     * batas(): pada penyuntingan 'present' menjaga agar permintaan tanpa isian
+     * tidak diam-diam mengosongkannya.
+     *
+     * @param  int|null  $id  jenis yang sedang disunting, null bila menambah
+     */
+    private function validasiJenis(Request $request, $id = null): array
+    {
+        // Indeks unik nama di tabel ini mencakup baris yang sudah dihapus, jadi
+        // Rule::unique dipakai apa adanya (tanpa menyaring deleted_at): kalau
+        // tidak, penyimpanan melempar galat database alih-alih pesan validasi.
+        $nama = Rule::unique('sparepart_types', 'nama');
+        $batas = ['nullable'];
+
+        if ($id !== null) {
+            $nama = $nama->ignore($id);
+            $batas = ['present', 'nullable'];
+        }
+
+        return $request->validate([
+            'nama' => ['required', 'string', 'max:150', $nama],
+            'brand_id' => ['nullable', 'integer', Rule::exists('brands', 'id')->whereNull('deleted_at')],
+            'model_cocok' => ['nullable', 'string', 'max:50'],
+            'berseri' => ['required', 'boolean'],
+            'batas_minimum' => array_merge($batas, ['integer', 'min:0', 'max:65535']),
+        ], [
+            'nama.unique' => 'Nama jenis part ini sudah dipakai, termasuk oleh jenis yang pernah dihapus.',
+            'brand_id.exists' => 'Merek yang dipilih tidak ada.',
+        ]);
     }
 
     /** Sebab keluar yang dicatat dari layar stok: semua kecuali 'dipakai'. */

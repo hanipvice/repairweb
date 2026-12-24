@@ -97,7 +97,7 @@ Route::get('sparepart/stok', [SparepartStokController::class,'stok'])->name('spa
 Route::get('sparepart/perlu-dipesan', [SparepartStokController::class,'perluDipesan'])->name('sparepart.perlu-dipesan')->middleware('auth');
 
 // Pesan, batal pesan, terima barang, catat keluar, dan kembalikan: staff dan
-// administrator, ditahan DenyViewerWrites. Batas minimum khusus administrator, dan karena middleware itu
+// administrator, ditahan DenyViewerWrites. Batas minimum dan kelola jenis part khusus administrator, dan karena middleware itu
 // meloloskan staff, 'role:' di route inilah yang menahannya.
 Route::post('sparepart/pesan', [SparepartStokController::class,'pesan'])->name('sparepart.pesan')->middleware('auth');
 Route::delete('sparepart/pesan', [SparepartStokController::class,'batalPesan'])->name('sparepart.pesan.batal')->middleware('auth');
@@ -105,6 +105,8 @@ Route::post('sparepart/terima', [SparepartStokController::class,'terima'])->name
 Route::post('sparepart/keluar', [SparepartStokController::class,'keluar'])->name('sparepart.keluar')->middleware('auth');
 Route::post('sparepart/kembali', [SparepartStokController::class,'kembali'])->name('sparepart.kembali')->middleware('auth');
 Route::put('sparepart/jenis/{id}/batas', [SparepartStokController::class,'batas'])->name('sparepart.batas')->middleware(['auth', 'role:administrator'])->whereNumber('id');
+Route::post('sparepart/jenis', [SparepartStokController::class,'simpanJenis'])->name('sparepart.jenis.simpan')->middleware(['auth', 'role:administrator']);
+Route::put('sparepart/jenis/{id}', [SparepartStokController::class,'ubahJenis'])->name('sparepart.jenis.ubah')->middleware(['auth', 'role:administrator'])->whereNumber('id');
 
 // Ambil part (teknisi). 'auth' wajib di setiap route di bawah sparepart/ambil:
 // DenyViewerWrites meloloskan tamu, dan teknisi boleh menulis apa pun di bawahnya.

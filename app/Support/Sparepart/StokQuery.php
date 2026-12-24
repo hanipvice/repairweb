@@ -14,14 +14,16 @@ class StokQuery
 {
     /**
      * Satu baris per jenis part (yang belum dihapus), urut nama, dalam satu
-     * query agregat. Atribut: id, nama, brand (nama merek, boleh null),
-     * model_cocok, berseri, batas_minimum, sisa, dipesan, menipis.
+     * query agregat. Atribut: id, nama, brand_id, brand (nama merek, boleh
+     * null), model_cocok, berseri, batas_minimum, sisa, dipesan, menipis.
      */
     public static function ringkasan(): Collection
     {
         $kolom = [
             'sparepart_types.id',
             'sparepart_types.nama',
+            // brand_id dipakai form sunting jenis, brand_name untuk ditampilkan
+            'sparepart_types.brand_id',
             'sparepart_types.model_cocok',
             'sparepart_types.berseri',
             'sparepart_types.batas_minimum',

@@ -24,6 +24,13 @@
                 <a href="{{ route('sparepart.perlu-dipesan') }}" class="btn btn-outline-secondary btn-sm">
                     <i class="fas fa-shopping-cart mr-1" aria-hidden="true"></i> Perlu Dipesan
                 </a>
+                @if ($bolehAturBatas)
+                    <button type="button" class="btn btn-outline-primary btn-sm tombol-jenis"
+                            data-url="{{ route('sparepart.jenis.simpan') }}" data-metode="POST"
+                            data-judul="Tambah jenis part" data-berseri="0">
+                        <i class="fas fa-plus mr-1" aria-hidden="true"></i> Tambah Jenis Part
+                    </button>
+                @endif
             </div>
 
             <div class="table-responsive">
@@ -73,6 +80,14 @@
                                 </td>
                                 @if ($bolehUbah)
                                     <td>
+                                        @if ($bolehAturBatas)
+                                            <button type="button" class="btn btn-outline-primary btn-sm text-nowrap tombol-jenis"
+                                                    data-url="{{ route('sparepart.jenis.ubah', $jenis->id) }}" data-metode="PUT"
+                                                    data-judul="Sunting jenis part: {{ $jenis->nama }}"
+                                                    data-nama="{{ $jenis->nama }}" data-merek="{{ $jenis->brand_id }}"
+                                                    data-model="{{ $jenis->model_cocok }}" data-berseri="{{ $jenis->berseri ? 1 : 0 }}"
+                                                    data-batas="{{ $jenis->batas_minimum }}">Sunting</button>
+                                        @endif
                                         @if ($jenis->sisa > 0)
                                             <button type="button" class="btn btn-outline-danger btn-sm text-nowrap tombol-keluar"
                                                     data-jenis="{{ $jenis->id }}" data-nama="{{ $jenis->nama }}"
@@ -92,6 +107,61 @@
             </div>
         </div>
     </div>
+
+    @if ($bolehAturBatas)
+        <div class="modal fade" id="modal-jenis" tabindex="-1" aria-labelledby="judul-jenis" aria-hidden="true">
+            <div class="modal-dialog">
+                <form class="modal-content" id="form-jenis">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="judul-jenis"></h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-danger d-none" role="alert" id="jenis-gagal"></div>
+
+                        <div class="form-group">
+                            <label for="jenis-nama">Nama part</label>
+                            <input type="text" id="jenis-nama" class="form-control" maxlength="150" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="jenis-merek">Merek</label>
+                            <select id="jenis-merek" class="form-control">
+                                <option value="">Tanpa merek</option>
+                                @foreach ($daftarMerek as $merek)
+                                    <option value="{{ $merek->id }}">{{ $merek->brand_name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="jenis-model">Model cocok</label>
+                            {{-- diisi pengguna: part hasil impor tidak membawa model cocok dari workbook --}}
+                            <input type="text" id="jenis-model" class="form-control" maxlength="50"
+                                   placeholder="Mis. Z2C, FST-16S">
+                        </div>
+                        <div class="form-group">
+                            <label for="jenis-berseri">Berseri</label>
+                            <select id="jenis-berseri" class="form-control">
+                                <option value="0">Tidak</option>
+                                <option value="1">Ya</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="jenis-batas">Batas minimum</label>
+                            {{-- dikosongkan = jenis ini tidak pernah ditandai menipis; 0 = ditandai saat habis --}}
+                            <input type="number" id="jenis-batas" class="form-control" min="0" max="65535" step="1"
+                                   placeholder="-">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
+                        <button type="submit" class="btn btn-primary" id="simpan-jenis">Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
 
     @if ($bolehUbah)
         <div class="modal fade" id="modal-keluar" tabindex="-1" aria-labelledby="judul-keluar" aria-hidden="true">
@@ -235,6 +305,35 @@
 
                 kirim($(this).data('url'), 'PUT', {batas_minimum: $(this).find('input').val()},
                     $(this).find('button'), $('#batas-gagal'));
+            });
+
+            // satu modal untuk tambah dan sunting; tombolnya yang membawa tujuannya
+            $(document).on('click', '.tombol-jenis', function () {
+                var $tombol = $(this);
+
+                $('#form-jenis').data('url', $tombol.data('url')).data('metode', $tombol.data('metode'));
+                $('#judul-jenis').text($tombol.data('judul'));
+                $('#jenis-nama').val($tombol.data('nama') || '');
+                $('#jenis-merek').val($tombol.data('merek') || '');
+                $('#jenis-model').val($tombol.data('model') || '');
+                $('#jenis-berseri').val($tombol.data('berseri'));
+                // batas kosong berarti tidak pernah ditandai menipis, bukan nol
+                $('#jenis-batas').val($tombol.data('batas') === undefined ? '' : $tombol.data('batas'));
+                $('#jenis-gagal').addClass('d-none');
+                $('#simpan-jenis').prop('disabled', false);
+                $('#modal-jenis').modal('show');
+            });
+
+            $('#form-jenis').on('submit', function (e) {
+                e.preventDefault();
+
+                kirim($(this).data('url'), $(this).data('metode'), {
+                    nama: $('#jenis-nama').val(),
+                    brand_id: $('#jenis-merek').val(),
+                    model_cocok: $('#jenis-model').val(),
+                    berseri: $('#jenis-berseri').val(),
+                    batas_minimum: $('#jenis-batas').val()
+                }, $('#simpan-jenis'), $('#jenis-gagal'));
             });
             @endif
 
