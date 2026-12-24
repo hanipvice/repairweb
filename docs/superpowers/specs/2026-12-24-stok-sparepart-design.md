@@ -415,6 +415,21 @@ Excel lama tetap disimpan sebagai arsip. Tidak dipakai lagi setelah impor.
 8. Pesanan pernah batal atau datang kurang — harus bisa dikoreksi.
 9. Part pernah diambil untuk sesuatu yang tidak punya Check Book — pengambilan
    tanpa Check Book harus boleh, dengan keterangan.
+10. Nama jenis part tetap boleh diganti kapan saja, termasuk untuk jenis yang
+    sudah punya unit. Pilihan ini diambil sadar risiko, setelah risikonya
+    diperagakan: nama jenis adalah kunci sambungan di dua tempat, jadi
+    menggantinya pada jenis yang sedang terpakai berakibat
+    (a) Work Order yang memuat nama lama menampilkannya sebagai baris part
+        terpisah di samping nama baru — satu barang fisik jadi dua baris, dan
+        penandanya justru mengajak admin memberi harga pada baris kedua, yang
+        berarti pelanggan bisa tertagih dua kali untuk satu barang; dan
+    (b) menjalankan ulang `stok:impor` sesudahnya membuat jenis kedua beserta
+        seluruh unitnya — mode `--coba-dulu` menyebut angka itu sebelum apa pun
+        disimpan, jadi selalu jalankan mode itu lebih dulu sesudah mengganti
+        nama.
+    Alternatif yang ditolak: mengunci nama untuk jenis yang sudah punya unit.
+    Ditolak karena akan mengunci selamanya ~30 nama berakhiran mesin dari
+    keputusan §9.14, yang justru perlu dirapikan belakangan.
 
 ## 9. Keputusan saya, bukan Anda
 
