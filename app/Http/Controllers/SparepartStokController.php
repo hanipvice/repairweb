@@ -2,14 +2,27 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\SparepartType;
+use App\Models\SparepartUnit;
+use App\Models\SparepartUnitLog;
+use App\Support\Sparepart\StatusUnit;
 use App\Support\Sparepart\StokQuery;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
- * Layar stok sparepart. Semua angka stok datang dari StokQuery; controller ini
- * tidak menghitung sendiri.
+ * Layar stok sparepart untuk admin/staff, termasuk pesan dan terima barang.
+ * Semua angka stok datang dari StokQuery; controller ini tidak menghitung
+ * sendiri.
  */
 class SparepartStokController extends Controller
 {
+    /** Pagar salah ketik: satu kiriman tidak membuat ribuan baris. */
+    const JUMLAH_MAKSIMAL = 500;
+
     public function stok()
     {
         return view('sparepart.stok', ['daftarJenis' => StokQuery::ringkasan()]);
@@ -17,6 +30,219 @@ class SparepartStokController extends Controller
 
     public function perluDipesan()
     {
-        return view('sparepart.perlu-dipesan', ['daftarJenis' => StokQuery::perluDipesan()]);
+        $semuaJenis = StokQuery::ringkasan();
+
+        return view('sparepart.perlu-dipesan', [
+            'daftarJenis' => StokQuery::perluDipesan(),
+            'sedangDipesan' => $semuaJenis->where('dipesan', '>', 0)->values(),
+            'semuaJenis' => $semuaJenis,
+        ]);
+    }
+
+    public function pesan(Request $request)
+    {
+        $data = $this->validasiJenisDanJumlah($request);
+
+        $jenis = DB::transaction(function () use ($data) {
+            $jenis = $this->kunciJenis($data['sparepart_type_id']);
+
+            for ($i = 0; $i < $data['jumlah']; $i++) {
+                $this->buatUnit($jenis, StatusUnit::DIPESAN);
+            }
+
+            return $jenis;
+        }, 3); // diulang bila deadlock
+
+        return $this->berhasil($request, $data['jumlah'] . ' ' . $jenis->nama . ' ditandai dipesan.');
+    }
+
+    public function batalPesan(Request $request)
+    {
+        $data = $this->validasiJenisDanJumlah($request);
+
+        $jenis = DB::transaction(function () use ($data) {
+            $jenis = $this->kunciJenis($data['sparepart_type_id']);
+            $dipesan = $this->pesananTerbuka($jenis);
+
+            if ($dipesan->count() < $data['jumlah']) {
+                throw ValidationException::withMessages([
+                    'jumlah' => 'Pesanan ' . $jenis->nama . ' yang masih terbuka hanya ' . $dipesan->count() . '.',
+                ]);
+            }
+
+            foreach ($dipesan->take((int) $data['jumlah']) as $unit) {
+                $this->pindahkan($unit, StatusUnit::BATAL, 'Pesanan dibatalkan');
+            }
+
+            return $jenis;
+        }, 3);
+
+        return $this->berhasil($request, 'Pesanan ' . $data['jumlah'] . ' ' . $jenis->nama . ' dibatalkan.');
+    }
+
+    /**
+     * Baris pesanan tertua yang berubah menjadi di_lemari. Barang yang datang
+     * tanpa (atau melebihi) pesanan dibuatkan baris baru. Pesanan yang tidak ikut
+     * datang tetap dipesan, kecuali admin memilih membatalkannya.
+     */
+    public function terima(Request $request)
+    {
+        $data = $this->validasiJenisDanJumlah($request, [
+            'serial' => ['nullable', 'array'],
+            'serial.*' => ['nullable', 'string', 'max:100'],
+            'sisa_pesanan' => ['nullable', Rule::in([StatusUnit::DIPESAN, StatusUnit::BATAL])],
+        ]);
+
+        $jenis = DB::transaction(function () use ($data) {
+            $jenis = $this->kunciJenis($data['sparepart_type_id']);
+            $jumlah = (int) $data['jumlah'];
+            $serial = $jenis->berseri ? $this->periksaSerial($data['serial'] ?? [], $jumlah) : [];
+            $dipesan = $this->pesananTerbuka($jenis);
+            $hariIni = now('Asia/Jakarta')->toDateString();
+
+            for ($i = 0; $i < $jumlah; $i++) {
+                $isian = ['serial' => $serial[$i] ?? null, 'masuk_pada' => $hariIni];
+                $unit = $dipesan->get($i);
+
+                if ($unit) {
+                    $this->pindahkan($unit, StatusUnit::DI_LEMARI, null, $isian);
+                } else {
+                    $this->buatUnit($jenis, StatusUnit::DI_LEMARI, $isian);
+                }
+            }
+
+            if (($data['sisa_pesanan'] ?? null) === StatusUnit::BATAL) {
+                foreach ($dipesan->slice($jumlah) as $unit) {
+                    $this->pindahkan($unit, StatusUnit::BATAL, 'Tidak ikut datang');
+                }
+            }
+
+            return $jenis;
+        }, 3);
+
+        return $this->berhasil($request, $data['jumlah'] . ' ' . $jenis->nama . ' masuk lemari.');
+    }
+
+    public function batas(Request $request, $id)
+    {
+        $data = $request->validate([
+            // 'present': permintaan tanpa isian tidak boleh mengosongkan batas
+            'batas_minimum' => ['present', 'nullable', 'integer', 'min:0', 'max:65535'],
+        ]);
+
+        $jenis = SparepartType::findOrFail($id);
+        $jenis->update(['batas_minimum' => $data['batas_minimum']]);
+
+        return $this->berhasil($request, 'Batas minimum ' . $jenis->nama . ' disimpan.');
+    }
+
+    private function validasiJenisDanJumlah(Request $request, array $tambahan = []): array
+    {
+        return $request->validate([
+            'sparepart_type_id' => ['required', 'integer', Rule::exists('sparepart_types', 'id')->whereNull('deleted_at')],
+            'jumlah' => ['required', 'integer', 'min:1', 'max:' . self::JUMLAH_MAKSIMAL],
+        ] + $tambahan);
+    }
+
+    /**
+     * Kunci baris jenisnya supaya pesan, batal, dan terima untuk satu jenis
+     * berjalan bergantian, termasuk pemeriksaan nomor serinya.
+     */
+    private function kunciJenis($id): SparepartType
+    {
+        return SparepartType::where('id', $id)->lockForUpdate()->firstOrFail();
+    }
+
+    /** Unit berstatus dipesan untuk satu jenis, tertua dulu, terkunci. */
+    private function pesananTerbuka(SparepartType $jenis)
+    {
+        return SparepartUnit::where('sparepart_type_id', $jenis->id)
+            ->where('status', StatusUnit::DIPESAN)
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+    }
+
+    /**
+     * Nomor seri harus sebanyak jumlah, tidak ganda di dalam kiriman, dan belum
+     * dipakai unit mana pun yang tidak batal. Sengaja bukan unique index: unit
+     * batal boleh berbagi nomor dengan unit yang kemudian benar-benar datang.
+     */
+    private function periksaSerial(array $masukan, int $jumlah): array
+    {
+        $serial = array_values(array_filter(array_map(function ($nilai) {
+            return trim((string) $nilai);
+        }, $masukan), 'strlen'));
+
+        if (count($serial) !== $jumlah || count($masukan) !== $jumlah) {
+            $this->tolakSerial('Isi nomor seri sebanyak jumlah yang datang (' . $jumlah . ').');
+        }
+
+        // MySQL membandingkan tanpa membedakan besar kecil huruf, jadi di sini juga
+        if (count(array_unique(array_map('mb_strtoupper', $serial))) !== $jumlah) {
+            $this->tolakSerial('Ada nomor seri yang diisi lebih dari sekali.');
+        }
+
+        $sudahAda = SparepartUnit::whereIn('serial', $serial)
+            ->where('status', '!=', StatusUnit::BATAL)
+            ->pluck('serial');
+
+        if ($sudahAda->isNotEmpty()) {
+            $this->tolakSerial('Nomor seri sudah tercatat: ' . $sudahAda->implode(', ') . '.');
+        }
+
+        return $serial;
+    }
+
+    private function tolakSerial(string $pesan)
+    {
+        throw ValidationException::withMessages(['serial' => $pesan]);
+    }
+
+    /** Unit baru beserta baris riwayatnya. Pemanggil wajib di dalam transaksi. */
+    private function buatUnit(SparepartType $jenis, string $status, array $isian = [])
+    {
+        $unit = SparepartUnit::create([
+            'sparepart_type_id' => $jenis->id,
+            'status' => $status,
+        ] + $isian);
+
+        $this->catat($unit, null, null);
+    }
+
+    /**
+     * Ubah status unit dan tulis satu baris riwayatnya. Pemanggil wajib sudah
+     * berada di dalam transaksi dengan baris unit terkunci.
+     */
+    private function pindahkan(SparepartUnit $unit, string $ke, $keterangan = null, array $isian = [])
+    {
+        $dari = $unit->status;
+
+        if (! StatusUnit::bolehPindah($dari, $ke)) {
+            abort(409, 'Status unit sudah berubah. Muat ulang halaman.');
+        }
+
+        $unit->update(['status' => $ke] + $isian);
+
+        $this->catat($unit, $dari, $keterangan);
+    }
+
+    private function catat(SparepartUnit $unit, $dari, $keterangan)
+    {
+        SparepartUnitLog::create([
+            'sparepart_unit_id' => $unit->id,
+            'dari_status' => $dari,
+            'ke_status' => $unit->status,
+            'keterangan' => $keterangan,
+            'user_id' => Auth::id(),
+        ]);
+    }
+
+    private function berhasil(Request $request, string $pesan)
+    {
+        $request->session()->flash('berhasil', $pesan);
+
+        return response()->json(['message' => $pesan]);
     }
 }
