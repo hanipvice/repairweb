@@ -2,12 +2,14 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Menolak setiap request yang mengubah data jika user bukan administrator atau staff.
+ * Menolak setiap request yang mengubah data jika user bukan administrator atau
+ * staff, kecuali teknisi di wilayah sempit miliknya (lihat $wilayahTeknisi).
  *
  * Middleware ini adalah penegak otorisasi yang sebenarnya. Atribut "disabled"
  * dan "pointer-events: none" yang dirakit di controller hanya mematikan tombol
@@ -47,6 +49,20 @@ class DenyViewerWrites
     ];
 
     /**
+     * Satu-satunya jalur tulis yang boleh dipakai role di luar canModifyData.
+     *
+     * Sengaja sempit, hanya ambil dan batal ambil, dan bukan 'sparepart/*':
+     * pesan, terima, keluar, dan batas minimum adalah urusan admin/staff. Route
+     * role: di aplikasi ini cuma menjaga halaman form (GET), jadi daftar inilah
+     * pagar yang sebenarnya. Route tulis baru tertutup untuk teknisi sampai ada
+     * yang sengaja menambahkannya di sini.
+     */
+    protected $wilayahTeknisi = [
+        'sparepart/ambil',
+        'sparepart/ambil/*',
+    ];
+
+    /**
      * @param  \Illuminate\Http\Request  $request
      * @param  \Closure  $next
      * @return mixed
@@ -62,11 +78,24 @@ class DenyViewerWrites
         }
 
         // Tamu diurus oleh middleware 'auth' pada route masing-masing.
-        if (Auth::check() && ! Auth::user()->canModifyData()) {
+        if (Auth::check() && ! $this->bolehMenulis(Auth::user(), $request)) {
             return $this->tolak($request);
         }
 
         return $next($request);
+    }
+
+    /**
+     * @param  \App\Models\User  $user
+     * @param  \Illuminate\Http\Request  $request
+     */
+    protected function bolehMenulis(User $user, Request $request): bool
+    {
+        if ($user->canModifyData()) {
+            return true;
+        }
+
+        return $request->is(...$this->wilayahTeknisi) && $user->canWriteStock();
     }
 
     /**

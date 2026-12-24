@@ -48,6 +48,19 @@ class User extends Authenticatable
         return in_array($this->role, ['administrator', 'staff'], true);
     }
 
+    /**
+     * Izin mencatat pengambilan sparepart, bukan izin mengubah data umum.
+     *
+     * 'teknisi' sengaja tidak dimasukkan ke canModifyData(): hampir semua
+     * penulisan di aplikasi ini (Check Book, Work Order, katalog produk, master
+     * data) hanya dijaga pertanyaan itu, jadi sekali masuk ke sana teknisi bisa
+     * mengubah semuanya.
+     */
+    public function canWriteStock(): bool
+    {
+        return in_array($this->role, ['administrator', 'staff', 'teknisi'], true);
+    }
+
     public function accessLogs()
     {
         return $this->hasMany(UserAccessLog::class);

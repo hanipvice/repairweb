@@ -132,6 +132,36 @@ class DenyViewerWritesTest extends TestCase
     /** @test */
     public function role_tak_dikenal_ditolak_bukan_diloloskan()
     {
-        $this->assertSame(403, $this->status('POST', '/checkbook', 'teknisi'));
+        $this->assertSame(403, $this->status('POST', '/checkbook', 'kurir'));
+        $this->assertSame(403, $this->status('POST', '/sparepart/ambil', 'kurir'));
+    }
+
+    /** @test */
+    public function teknisi_boleh_menulis_hanya_di_jalur_ambil_sparepart()
+    {
+        $this->assertSame(200, $this->status('POST', '/sparepart/ambil', 'teknisi'));
+        $this->assertSame(200, $this->status('DELETE', '/sparepart/ambil/7', 'teknisi'));
+    }
+
+    /** @test */
+    public function teknisi_ditolak_di_seluruh_jalur_tulis_lain()
+    {
+        $jalurTerlarang = [
+            ['POST', '/checkbook'], ['PUT', '/checkbook/1'], ['DELETE', '/checkbook/1'],
+            ['PUT', '/workorder/1'], ['POST', '/product'], ['POST', '/importproduct'],
+            ['POST', '/brand'], ['DELETE', '/officer/1'],
+            ['POST', '/sparepart/terima'], ['POST', '/sparepart/pesan'],
+            ['POST', '/sparepart/keluar'], ['PUT', '/sparepart/jenis/3/batas'],
+        ];
+
+        foreach ($jalurTerlarang as list($method, $uri)) {
+            $this->assertSame(403, $this->status($method, $uri, 'teknisi'), "$method $uri seharusnya ditolak");
+        }
+    }
+
+    /** @test */
+    public function viewer_tetap_ditolak_di_jalur_ambil_sparepart()
+    {
+        $this->assertSame(403, $this->status('POST', '/sparepart/ambil', 'viewer'));
     }
 }

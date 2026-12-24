@@ -61,8 +61,21 @@ class RoleAccessTest extends TestCase
         $this->assertTrue($viewer->isViewer());
         $this->assertFalse($viewer->canModifyData());
 
-        $unknown = $this->makeUser('teknisi');
+        $unknown = $this->makeUser('kurir');
         $this->assertFalse($unknown->canModifyData());
+    }
+
+    /** @test */
+    public function teknisi_tidak_boleh_mengubah_data_umum_tapi_boleh_menulis_stok()
+    {
+        $teknisi = $this->makeUser('teknisi');
+        $this->assertFalse($teknisi->canModifyData());
+        $this->assertTrue($teknisi->canWriteStock());
+
+        $this->assertTrue($this->makeUser('administrator')->canWriteStock());
+        $this->assertTrue($this->makeUser('staff')->canWriteStock());
+        $this->assertFalse($this->makeUser('viewer')->canWriteStock());
+        $this->assertFalse($this->makeUser('kurir')->canWriteStock());
     }
 
     /** @test */

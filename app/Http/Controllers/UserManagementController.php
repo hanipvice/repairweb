@@ -81,7 +81,7 @@ class UserManagementController extends Controller
             'name'                  => 'required|string|max:255',
             'email'                 => 'required|email|unique:users,email',
             'password'              => 'required|min:6|confirmed',
-            'role'                  => 'required|in:administrator,staff,viewer',
+            'role'                  => 'required|in:administrator,staff,teknisi,viewer',
         ]);
 
         User::create([
@@ -108,7 +108,7 @@ class UserManagementController extends Controller
             'name'     => 'required|string|max:255',
             'email'    => 'required|email|unique:users,email,' . $id,
             'password' => 'nullable|min:6|confirmed',
-            'role'     => 'required|in:administrator,staff,viewer',
+            'role'     => 'required|in:administrator,staff,teknisi,viewer',
         ]);
 
         $data = [
