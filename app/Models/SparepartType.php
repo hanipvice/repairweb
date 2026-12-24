@@ -23,6 +23,7 @@ class SparepartType extends Model
 
     protected $casts = [
         'berseri' => 'boolean',
+        'batas_minimum' => 'integer',
     ];
 
     public function unit()

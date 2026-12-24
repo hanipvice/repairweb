@@ -29,6 +29,7 @@ class SparepartUnit extends Model
 
     public function jenis()
     {
-        return $this->belongsTo(SparepartType::class, 'sparepart_type_id');
+        // jenis yang sudah dihapus tetap dikenali oleh unit lamanya
+        return $this->belongsTo(SparepartType::class, 'sparepart_type_id')->withTrashed();
     }
 }

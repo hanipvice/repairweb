@@ -50,6 +50,7 @@ use App\Http\Controllers\HelpdeskController;
 use App\Http\Controllers\HelpdeskGcaptchaController;
 use App\Http\Controllers\UserAccessLogController;
 use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\SparepartStokController;
 
 /*
 |--------------------------------------------------------------------------
@@ -89,6 +90,10 @@ Route::get('/cariproduct', [CheckbookController::class,'loadData'])->name('carip
 
 Route::post('/getproductinformation',[CheckbookController::class,'getproductinformation'])->name('getproductinformation')->middleware('auth');
 Route::post('getproductinformationdetail',[CheckbookController::class,'getproductinformationdetail'])->name('getproductinformationdetail')->middleware('auth');
+
+// stok sparepart boleh dilihat semua peran
+Route::get('sparepart/stok', [SparepartStokController::class,'stok'])->name('sparepart.stok')->middleware('auth');
+Route::get('sparepart/perlu-dipesan', [SparepartStokController::class,'perluDipesan'])->name('sparepart.perlu-dipesan')->middleware('auth');
 
 Route::get('/workorder', [WorkorderController::class,'index'])->name('workorder')->middleware('auth');
 Route::get('/workorder/create', [WorkorderController::class,'create'])->name('workorder.create')->middleware('auth');
