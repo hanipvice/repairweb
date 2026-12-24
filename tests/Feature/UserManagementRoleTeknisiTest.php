@@ -57,4 +57,20 @@ class UserManagementRoleTeknisiTest extends TestCase
 
         $this->assertSame('<span class="badge badge-warning">Teknisi</span>', $baris['role']);
     }
+
+    /** @test */
+    public function form_edit_tidak_jatuh_ke_administrator_bila_peran_tak_ada_di_option()
+    {
+        // Enum MySQL menolak peran asing, jadi perannya hanya diisi di memori:
+        // meniru peran baru di enum yang belum punya option.
+        $user = User::factory()->create();
+        $user->role = 'kurir';
+
+        $this->actingAs($this->admin());
+        $html = view('user_management.edit', compact('user'))->withErrors([])->render();
+
+        $this->assertSame(0, preg_match_all('/<option[^>]*\sselected[\s>]/', $html));
+        // Tanpa ada yang terpilih, browser mengambil option pertama: harus yang kosong.
+        $this->assertMatchesRegularExpression('/<select[^>]*id="role"[^>]*>\s*<option value="">/', $html);
+    }
 }
